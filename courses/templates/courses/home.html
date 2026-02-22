@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="ru">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Онлайн‑платформа обучения</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css" />
+    <style>
+        :root {
+            --bg: #05060c;
+            --bg-2: #0b1020;
+            --card: rgba(255,255,255,0.04);
+            --card-strong: rgba(255,255,255,0.08);
+            --text: #f5f6fb;
+            --muted: #a2a8bd;
+            --accent: #8cf0ff;
+            --accent-2: #f7ce68;
+            --accent-3: #6cffb4;
+            --border: rgba(255,255,255,0.12);
+            --header-h: 74px;
+            --glow: 0 18px 60px rgba(140,240,255,0.18);
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Manrope', 'Space Grotesk', 'Segoe UI', sans-serif;
+            background:
+                radial-gradient(circle at 14% 18%, rgba(140,240,255,0.08), transparent 28%),
+                radial-gradient(circle at 72% 8%, rgba(247,206,104,0.07), transparent 26%),
+                linear-gradient(145deg, #05060c, #0b1020 55%, #070910);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow-x: hidden;
+        }
+        body.auth-open { overflow: hidden; }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: -24% -10% auto;
+            height: 70%;
+            background: radial-gradient(circle at 40% 40%, rgba(140,240,255,0.22), rgba(108,255,180,0.12), transparent 60%);
+            filter: blur(70px);
+            opacity: 0.9;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+            background-size: 120px 120px;
+            opacity: 0.08;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 70;
+            backdrop-filter: saturate(140%) blur(12px);
+            background: rgba(5,6,12,0.78);
+            border-bottom: 1px solid var(--border);
+        }
+        body.auth-open header {
+            background: rgba(0, 0, 0, 0.8);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+        }
+
+        .nav-bar {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 16px clamp(20px,4vw,36px);
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: center;
+            gap: 22px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+        }
+
+        .brand img {
+            height: 38px;
+            width: auto;
+            display: block;
+        }
+
+        .brand span {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        nav {
+            justify-self: center;
+            display: inline-flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        nav a {
+            color: var(--text);
+            font-weight: 600;
+            padding: 9px 12px;
+            border-radius: 12px;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        nav a:hover { background: rgba(255,255,255,0.07); }
+
+        .nav-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #8cf0ff, #f7ce68);
+            color: #05060c;
+            font-weight: 800;
+            box-shadow: var(--glow);
+        }
+
+        a { color: inherit; text-decoration: none; }
+        button { font: inherit; }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            width: 100%;
+            min-height: calc(100vh - var(--header-h));
+            position: relative;
+            z-index: 1;
+        }
+
+        body.auth-open .layout { grid-template-columns: 1fr 360px; }
+
+        .hero {
+            padding: clamp(36px,6vw,80px) clamp(22px,5vw,42px) clamp(32px,6vw,64px);
+            position: relative;
+        }
+
+        .hero-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: minmax(320px,1.1fr) minmax(280px,0.9fr);
+            gap: clamp(32px,5vw,60px);
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-copy {
+            display: grid;
+            gap: 18px;
+            align-content: start;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: rgba(255,255,255,0.05);
+            color: var(--muted);
+            font-size: 13px;
+            letter-spacing: 0.4px;
+        }
+
+        h1 {
+            font-family: 'Space Grotesk', 'Manrope', sans-serif;
+            font-size: clamp(44px, 5vw, 68px);
+            line-height: 1.02;
+            margin: 0;
+            letter-spacing: -0.5px;
+        }
+
+        .tagline {
+            max-width: 720px;
+            color: var(--muted);
+            line-height: 1.65;
+            margin: 0;
+            font-size: 16px;
+        }
+
+        .cta-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 18px;
+            border-radius: 14px;
+            font-weight: 700;
+            border: 1px solid transparent;
+            transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .cta.primary {
+            background: linear-gradient(135deg, #8cf0ff, #f7ce68);
+            color: #05060c;
+            box-shadow: var(--glow);
+        }
+
+        .cta.ghost {
+            border-color: var(--border);
+            color: var(--text);
+            background: rgba(255,255,255,0.03);
+        }
+
+        .cta:hover { transform: translateY(-2px); }
+
+        .hero-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .metric {
+            padding: 14px 16px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: linear-gradient(150deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+        }
+
+        .metric-number {
+            font-size: 22px;
+            font-weight: 800;
+            color: #e5faff;
+        }
+
+        .metric-label { color: var(--muted); font-size: 13px; }
+
+        .hero-footer {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px;
+            color: var(--muted);
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+        }
+
+        .logo-mark {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #8cf0ff, #f7ce68);
+            display: grid;
+            place-items: center;
+            color: #05060c;
+            font-weight: 900;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.32);
+        }
+
+        .pill {
+            border: 1px solid var(--border);
+            padding: 14px 16px;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.02);
+            color: var(--muted);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+        }
+
+        .hero-visual {
+            position: relative;
+            min-height: 440px;
+            display: grid;
+            align-items: center;
+        }
+
+        .orb {
+            position: absolute;
+            inset: auto -28% 6% -20%;
+            width: 520px;
+            height: 520px;
+            background: conic-gradient(from 120deg, rgba(140,240,255,0.25), rgba(108,255,180,0.16), rgba(247,206,104,0.22), rgba(140,240,255,0.25));
+            filter: blur(70px);
+            opacity: 0.8;
+            animation: rotate 28s linear infinite;
+        }
+
+        .feature-stack {
+            position: relative;
+            display: grid;
+            gap: 16px;
+            z-index: 1;
+        }
+
+        .card {
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+            box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            backdrop-filter: blur(8px);
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card h3 { margin: 0; font-size: 18px; }
+        .card p { margin: 0; color: var(--muted); line-height: 1.55; }
+
+        .card:hover {
+            transform: translateY(-6px) scale(1.01);
+            border-color: rgba(140,240,255,0.6);
+            box-shadow: var(--glow), 0 28px 80px rgba(0,0,0,0.45);
+        }
+
+        .courses-grid {
+            margin-top: clamp(26px,4vw,40px);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 16px;
+        }
+
+        .course-card {
+            background: linear-gradient(150deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: 0 16px 48px rgba(0,0,0,0.35);
+            display: grid;
+            gap: 10px;
+        }
+
+        .course-card h3 { margin: 0; }
+        .course-card p { margin: 0; color: var(--muted); line-height: 1.55; }
+        .course-meta { display: flex; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+        .course-meta span { display: inline-flex; align-items: center; gap: 6px; }
+
+        .course-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .stats {
+            display: flex;
+            gap: 16px;
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: 13px;
+            flex-wrap: wrap;
+        }
+
+        .stats span { display: inline-flex; align-items: center; gap: 6px; }
+
+        .sidebar {
+            background: rgba(5,7,12,0.94);
+            border-left: 1px solid var(--border);
+            backdrop-filter: blur(18px);
+            position: fixed;
+            top: var(--header-h);
+            right: 0;
+            height: calc(100vh - var(--header-h));
+            width: min(420px, 92vw);
+            padding: 48px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform: translateX(100%);
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.35s ease, opacity 0.35s ease;
+            z-index: 120;
+        }
+
+        /* Fallback: open sidebar when #auth in hash (no JS) */
+        #auth:target {
+            transform: translateX(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        body.auth-open .sidebar,
+        .sidebar.open {
+            transform: translateX(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .scrim {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 80;
+        }
+
+        body.auth-open .scrim {
+            opacity: 1;
+            pointer-events: auto;
+            /* освобождаем область под сайдбар, чтобы клики по форме не попадали на затемнение даже если z-index сломается */
+            right: min(420px, 92vw);
+        }
+
+        .auth-card {
+            position: relative;
+            width: 100%;
+            max-width: 360px;
+            padding: 26px 24px 24px;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0)) var(--card);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            z-index: 1;
+        }
+
+        .floating-dots {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background-image: radial-gradient(rgba(255,255,255,0.07) 1px, transparent 0);
+            background-size: 28px 28px;
+            mask-image: linear-gradient(to right, transparent, rgba(0,0,0,0.9) 18%, rgba(0,0,0,0.9) 82%, transparent);
+            opacity: 0.5;
+        }
+
+        .tab-switch {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            background: #0f0f14;
+        }
+
+        .tab-switch button {
+            background: transparent;
+            color: var(--muted);
+            border: none;
+            padding: 12px 0;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+            position: relative;
+        }
+
+        .tab-switch button.active {
+            background: var(--card);
+            color: var(--text);
+            box-shadow: inset 0 -2px 0 #ffffff;
+        }
+
+        .auth-head h2 {
+            margin: 6px 0 4px;
+            font-size: 22px;
+            letter-spacing: 0.2px;
+        }
+
+        .auth-head p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-size: 13px;
+            color: var(--muted);
+            display: block;
+        }
+
+        input {
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: #0e0e12;
+            color: var(--text);
+            outline: none;
+            width: 100%;
+        }
+
+        input:focus { border-color: #e5e5e5; }
+
+        .primary-btn {
+            border: none;
+            border-radius: 12px;
+            padding: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            background: linear-gradient(135deg, #8cf0ff, #f7ce68);
+            color: #08080a;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+            box-shadow: var(--glow);
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            text-decoration: none;
+        }
+
+        .primary-btn:active { transform: translateY(1px); }
+
+        .ghost-btn {
+            background: transparent;
+            color: var(--text);
+            border: 1px dashed var(--border);
+            padding: 12px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .form-foot {
+            display: flex;
+            justify-content: center;
+        }
+
+        .small {
+            font-size: 13px;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        .messages {
+            display: grid;
+            gap: 10px;
+        }
+
+        .msg {
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 14px;
+            border: 1px solid var(--border);
+        }
+
+        .msg.success {
+            background: rgba(110, 225, 148, 0.06);
+            border-color: rgba(110, 225, 148, 0.3);
+            color: #d6f3e0;
+        }
+
+        .msg.error {
+            background: rgba(255, 99, 99, 0.06);
+            border-color: rgba(255, 99, 99, 0.3);
+            color: #ffd5d5;
+        }
+
+        .toast-stack {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: min(360px, 90vw);
+            display: grid;
+            gap: 10px;
+            z-index: 95;
+            pointer-events: none;
+        }
+        .toast-stack .msg { pointer-events: auto; box-shadow: 0 18px 50px rgba(0,0,0,0.4); }
+
+        @media (max-width: 1100px) {
+            .hero-inner { grid-template-columns: 1fr; }
+            .hero-visual { min-height: 360px; }
+            .nav-bar { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 12px; }
+            nav { flex-wrap: wrap; justify-content: center; }
+            .nav-cta { width: 100%; justify-content: center; }
+            body.auth-open .layout { grid-template-columns: 1fr; }
+            .sidebar { position: fixed; width: 100%; border-left: none; border-top: 1px solid var(--border); top: auto; bottom: 0; height: auto; padding: 32px 20px; }
+        }
+
+        @media (max-width: 720px) {
+            .hero { padding: 28px 18px 46px; }
+            .badge { width: 100%; justify-content: center; }
+            .cta-row { width: 100%; }
+            .cta { width: 100%; justify-content: center; }
+            .hero-metrics { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+        }
+
+        @keyframes rotate { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="nav-bar">
+            <a class="brand" href="/">
+                <!-- Замените src на свой логотип -->
+                <img src="{% static 'img/dlp-logo.svg' %}" alt="DLP logo">
+                <div>
+                    DLP · Deep Learning Platform
+                    <span>обучение онлайн</span>
+                </div>
+            </a>
+            <nav>
+                <a href="#courses">Курсы</a>
+                <a href="#formats">Форматы</a>
+                <a href="#contacts">Контакты</a>
+                <a href="#support">Поддержка</a>
+            </nav>
+            <a class="nav-cta" href="#auth" id="nav-login">Войти</a>
+        </div>
+    </header>
+    <div class="scrim" id="scrim"></div>
+
+    <div class="layout">
+        <section class="hero" id="courses">
+            <div class="hero-inner">
+                <div class="hero-copy">
+                    <div class="badge">Новая платформа · курсы · модули · уроки</div>
+                    <div class="logo">
+                        <div class="logo-mark">LP</div>
+                        Лаб Платформа
+                    </div>
+                    <h1>Онлайн‑обучение без лишнего шума.</h1>
+                    <p class="tagline">Курсы, разделенные на модули и уроки, с лекциями и домашними заданиями. Управляйте прогрессом и прикрепляйте решения прямо в браузере.</p>
+                    <div class="cta-row">
+                        <a class="cta primary" href="#formats"><i class="fa-solid fa-play"></i> Смотреть курсы</a>
+                        <a class="cta ghost" href="#auth"><i class="fa-solid fa-flask"></i> Попробовать демо</a>
+                    </div>
+                    <div class="hero-metrics">
+                        <div class="metric">
+                            <div class="metric-number">12</div>
+                            <div class="metric-label">проектных задач</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-number">7</div>
+                            <div class="metric-label">живых модулей</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-number">24/7</div>
+                            <div class="metric-label">поддержка</div>
+                        </div>
+                    </div>
+                    <div class="hero-footer" id="contacts">
+                        <div class="pill"><i class="fa-regular fa-lightbulb"></i> Темный минимализм</div>
+                        <div class="pill"><i class="fa-solid fa-lock"></i> Безопасная авторизация</div>
+                        <div class="pill"><i class="fa-solid fa-rocket"></i> Быстрый старт</div>
+                    </div>
+                </div>
+                <div class="hero-visual">
+                    <div class="orb"></div>
+                    <div class="feature-stack" id="formats">
+                        <div class="card">
+                            <h3>Курсы</h3>
+                            <p>Структура по примеру Яндекс Практикума: концентрированные программы с понятными целями.</p>
+                            <div class="stats">
+                                <span><i class="fa-regular fa-circle-check"></i>Готово к запуску</span>
+                                <span><i class="fa-regular fa-clock"></i>До 12 недель</span>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3>Модули и уроки</h3>
+                            <p>Каждый модуль разбит на уроки: теория, практики и отдельные домашние задания.</p>
+                            <div class="stats">
+                                <span><i class="fa-regular fa-note-sticky"></i>Лекции + ДЗ</span>
+                                <span><i class="fa-solid fa-layer-group"></i>Структура</span>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3>Домашние задания</h3>
+                            <p>Читаете задание, прикрепляете решение, получаете обратную связь от наставников.</p>
+                            <div class="stats">
+                                <span><i class="fa-solid fa-upload"></i>Загрузка файлов</span>
+                                <span><i class="fa-regular fa-message"></i>Комментарии</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="hero" style="padding-top:0;">
+            <div class="hero-inner" style="grid-template-columns:1fr;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <h2 style="margin:0;">Курсы в продаже</h2>
+                    <a class="cta ghost" href="#auth" data-open-auth="true"><i class="fa-solid fa-user"></i> Войти перед покупкой</a>
+                </div>
+                <div class="courses-grid">
+                    {% for course in featured_courses %}
+                    <div class="course-card">
+                        {% if course.promo_image %}
+                            <img src="{{ course.promo_image.url }}" alt="{{ course.title }}" style="width:100%;height:170px;object-fit:cover;border-radius:14px;border:1px solid var(--border);margin-bottom:10px;">
+                        {% endif %}
+                        <h3>{{ course.title }}</h3>
+                        <p>{{ course.description|default:"Курс для вашего роста" }}</p>
+                        <div class="course-meta">
+                            <span><i class="fa-solid fa-signal"></i>{{ course.get_level_display }}</span>
+                            <span><i class="fa-regular fa-clock"></i>{{ course.duration_weeks }} недель</span>
+                        </div>
+                        <div class="course-actions">
+                            <a class="cta ghost" href="{% url 'course-sale-page' course.slug %}"><i class="fa-solid fa-book-open"></i> Подробнее</a>
+                            <a class="cta primary" href="{% url 'course-buy' course.slug %}"><i class="fa-solid fa-cart-shopping"></i> Купить за {{ course.price|floatformat:0 }} ₽</a>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="course-card">
+                        <h3>Скоро новые курсы</h3>
+                        <p>Подготовим программы и откроем продажи.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+
+        <aside class="sidebar" id="auth">
+            <div class="floating-dots"></div>
+            <div class="auth-card">
+                <div class="tab-switch">
+                    <button class="active" data-tab="login">Вход</button>
+                    <button data-tab="signup">Регистрация</button>
+                </div>
+
+                <div class="auth-head">
+                    <h2 id="auth-title">Вход</h2>
+                    <p id="auth-sub">Продолжайте обучение с того места, где остановились.</p>
+                </div>
+
+                <form id="login" class="tab active" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="login">
+                    <input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
+                    <div class="field">
+                        <label for="email">Email или логин</label>
+                        <input type="text" id="email" name="email" placeholder="you@example.com или admin" required>
+                    </div>
+                    <div class="field">
+                        <label for="password">Пароль</label>
+                        <input type="password" id="password" name="password" placeholder="••••••••" required>
+                    </div>
+                    <button type="submit" class="primary-btn">Войти</button>
+                    <button type="button" class="ghost-btn">Забыли пароль?</button>
+                    <div class="form-foot"><div class="small">Нет аккаунта? Переключитесь на регистрацию.</div></div>
+                </form>
+
+                <form id="signup" class="tab" method="post" hidden>
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="signup">
+                    <input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
+                    <div class="field">
+                        <label for="name">Имя и фамилия</label>
+                        <input type="text" id="name" name="name" placeholder="Иван Иванов" required>
+                    </div>
+                    <div class="field">
+                        <label for="email2">Email</label>
+                        <input type="email" id="email2" name="email" placeholder="you@example.com" required>
+                    </div>
+                    <div class="field">
+                        <label for="phone2">Телефон</label>
+                        <input type="tel" id="phone2" name="phone" placeholder="+7 999 123-45-67" required>
+                    </div>
+                    <div class="field">
+                        <label for="password2">Пароль</label>
+                        <input type="password" id="password2" name="password" placeholder="Минимум 8 символов" required>
+                    </div>
+                    <button type="submit" class="primary-btn">Создать аккаунт</button>
+                    <div class="form-foot"><div class="small">Уже есть аккаунт? Вернитесь к входу.</div></div>
+                </form>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        const buttons = document.querySelectorAll('.tab-switch button');
+        const tabs = {
+            login: document.getElementById('login'),
+            signup: document.getElementById('signup'),
+        };
+        const title = document.getElementById('auth-title');
+        const sub = document.getElementById('auth-sub');
+
+        buttons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                buttons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                Object.entries(tabs).forEach(([key, form]) => {
+                    const isActive = key === btn.dataset.tab;
+                    form.hidden = !isActive;
+                    form.classList.toggle('active', isActive);
+                });
+
+                if (btn.dataset.tab === 'login') {
+                    title.textContent = 'Вход';
+                    sub.textContent = 'Продолжайте обучение с того места, где остановились.';
+                } else {
+                    title.textContent = 'Регистрация';
+                    sub.textContent = 'Создайте аккаунт, чтобы получать доступ к курсам и домашним заданиям.';
+                }
+            });
+        });
+
+        // Slide-in auth panel
+        const body = document.body;
+        const navLogin = document.getElementById('nav-login');
+        const scrim = document.getElementById('scrim');
+        const sidebar = document.getElementById('auth');
+
+        const focusAuthInput = () => {
+            const firstInput = sidebar?.querySelector('input[type=\"text\"], input[type=\"email\"], input[type=\"password\"]');
+            firstInput?.focus({ preventScroll: true });
+        };
+
+        const openAuth = () => {
+            body.classList.add('auth-open');
+            sidebar?.classList.add('open');
+            if (location.hash !== '#auth') {
+                history.replaceState(null, '', location.pathname + location.search + '#auth');
+            }
+            requestAnimationFrame(focusAuthInput);
+        };
+
+        const closeAuth = () => {
+            body.classList.remove('auth-open');
+            sidebar?.classList.remove('open');
+            if (location.hash === '#auth') {
+                history.replaceState(null, '', location.pathname + location.search);
+            }
+        };
+
+        const authTriggers = document.querySelectorAll('a[href=\"#auth\"], [data-open-auth=\"true\"]');
+        authTriggers.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                openAuth();
+            });
+        });
+
+        navLogin?.addEventListener('click', (e) => {
+            e.preventDefault();
+            openAuth();
+        });
+
+        // Клик только по самому затемнению закрывает, внутри сайдбара — нет
+        scrim?.addEventListener('click', (e) => {
+            if (e.target === scrim) closeAuth();
+        });
+        sidebar?.addEventListener('click', (e) => {
+            e.stopPropagation();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeAuth();
+        });
+
+        window.addEventListener('hashchange', () => {
+            if (location.hash === '#auth') openAuth();
+        });
+
+        const url = new URL(window.location.href);
+        if (
+            window.location.hash === '#auth' ||
+            url.searchParams.has('next') ||
+            url.searchParams.get('auth') === '1' ||
+            url.pathname.includes('/accounts/login')
+        ) {
+            openAuth();
+        }
+
+        // если по какой-то причине окно остаётся неподвижным (например, z-index), принудительно кладём его выше
+        sidebar?.style.setProperty('z-index', '90');
+    </script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Домашка · {{ lesson.title }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
+    <style>
+        :root { --bg:#0a0b10; --card:#141724; --text:#eef2ff; --muted:#a9b3d8; --border:rgba(255,255,255,.12); --accent:#8ce6ff; }
+        * { box-sizing: border-box; }
+        body { margin:0; font-family:'Manrope',system-ui,sans-serif; color:var(--text); background:radial-gradient(circle at 12% 8%, rgba(140,230,255,.13), transparent 34%), linear-gradient(140deg,#090b12,#101524); min-height:100vh; padding:28px 18px 40px; }
+        .container { width:min(980px,100%); margin:0 auto; display:grid; gap:14px; }
+        .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; }
+        .tabs { display:flex; gap:8px; flex-wrap:wrap; }
+        .tab { text-decoration:none; color:var(--muted); border:1px solid var(--border); border-radius:10px; padding:9px 12px; font-weight:700; }
+        .tab.active { background:linear-gradient(135deg,#8ce6ff,#c3a7ff); color:#081018; border-color:transparent; }
+        .pill { display:inline-flex; padding:7px 10px; border:1px solid var(--border); border-radius:10px; color:var(--muted); font-size:13px; }
+        .status { margin-top:8px; font-weight:700; }
+        .progress { margin-top:12px; display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; }
+        .step { border:1px solid var(--border); border-radius:10px; padding:10px; color:var(--muted); background:rgba(255,255,255,.03); font-size:13px; }
+        .step.done { color:var(--text); border-color:rgba(140,230,255,.55); background:rgba(140,230,255,.12); }
+        input, textarea { width:100%; border:1px solid var(--border); border-radius:10px; padding:10px 11px; font:inherit; background:#0d1220; color:var(--text); }
+        .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+        .btn { border:1px solid var(--border); border-radius:10px; padding:10px 12px; background:rgba(255,255,255,.06); color:var(--text); cursor:pointer; font-weight:700; }
+        .btn.primary { background:linear-gradient(135deg,#8ce6ff,#c3a7ff); color:#081018; border-color:transparent; }
+        .btn.warn { color:#ffb3b7; }
+        .chat { display:grid; gap:8px; max-height:360px; overflow:auto; padding-right:4px; }
+        .msg { border:1px solid var(--border); border-radius:10px; padding:10px; background:rgba(255,255,255,.03); }
+        .msg .meta { color:var(--muted); font-size:12px; margin-bottom:4px; }
+        .content { line-height:1.7; }
+        .content img { max-width:100%; border-radius:12px; border:1px solid var(--border); }
+        .content mark { background:#8ce6ff; color:#081018; border-radius:4px; padding:0 3px; }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <div class="card">
+            <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;">
+                <a class="pill" href="{% url 'course-detail' lesson.module.course.slug %}">← К курсу</a>
+                <span class="pill">{{ lesson.module.course.title }} · {{ lesson.title }}</span>
+            </div>
+            <div class="tabs" style="margin-top:12px;">
+                <a class="tab {% if tab == 'assignment' %}active{% endif %}" href="?tab=assignment">Задание</a>
+                <a class="tab {% if tab == 'review' %}active{% endif %}" href="?tab=review">Ревью</a>
+                <a class="tab {% if tab == 'chat' %}active{% endif %}" href="?tab=chat">Чат по проекту</a>
+            </div>
+        </div>
+
+        {% if tab == 'assignment' %}
+            <section class="card">
+                <h2 style="margin:0 0 10px;">Описание ДЗ</h2>
+                <div id="assignment" class="content" data-md="{{ lesson.content|escapejs }}"></div>
+            </section>
+        {% elif tab == 'review' %}
+            <section class="card">
+                <h2 style="margin:0 0 6px;">Статус проверки</h2>
+                <div class="status">Текущий статус: {{ submission.get_status_display }}</div>
+                <div class="progress">
+                    {% for code, title in progress %}
+                        <div class="step {% if forloop.counter0 <= current_index %}done{% endif %}">{{ title }}</div>
+                    {% endfor %}
+                </div>
+
+                {% if submission.reviewer_comment %}
+                    <div class="row"><span class="pill">Комментарий ревьюера: {{ submission.reviewer_comment }}</span></div>
+                {% endif %}
+
+                <form method="post" style="margin-top:14px;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="submit">
+                    <label for="submission_url" style="display:block;color:var(--muted);margin-bottom:6px;">Ссылка на выполненную работу</label>
+                    <input id="submission_url" type="url" name="submission_url" value="{{ submission.submission_url }}" placeholder="https://github.com/..." required>
+                    <div class="row">
+                        <button class="btn primary" type="submit">Отправить на ревью</button>
+                    </div>
+                </form>
+
+                {% if submission.can_cancel %}
+                    <form method="post" style="margin-top:10px;">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="cancel">
+                        <button class="btn warn" type="submit">Отменить отправку</button>
+                    </form>
+                {% endif %}
+            </section>
+        {% else %}
+            <section class="card">
+                <h2 style="margin:0 0 10px;">Чат по проекту</h2>
+                <div class="chat">
+                    {% for msg in chat_messages %}
+                        <div class="msg">
+                            <div class="meta">{{ msg.sender.get_full_name|default:msg.sender.username }} · {{ msg.created_at|date:"d.m.Y H:i" }}</div>
+                            <div>{{ msg.text }}</div>
+                        </div>
+                    {% empty %}
+                        <div class="pill">Пока сообщений нет.</div>
+                    {% endfor %}
+                </div>
+                <form method="post" style="margin-top:12px;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="chat">
+                    <textarea name="chat_text" rows="4" placeholder="Напишите сообщение ревьюеру..."></textarea>
+                    <div class="row"><button class="btn" type="submit">Отправить</button></div>
+                </form>
+            </section>
+        {% endif %}
+    </main>
+
+    <script>
+        const assignment = document.getElementById('assignment');
+        const BLOCK_PATTERN = /<!--\s*DLP_BLOCK:(text|image)\s*-->\s*([\s\S]*?)\s*<!--\s*\/DLP_BLOCK\s*-->/g;
+
+        function normalizeMarkdown(md) {
+            return (md || '')
+                .replace(/\\u000d/gi, '\n')
+                .replace(/\\u000a/gi, '\n')
+                .replace(/\\r/gi, '\n')
+                .replace(/\\n/gi, '\n')
+                .replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => {
+                    try {
+                        return String.fromCharCode(parseInt(hex, 16));
+                    } catch (_) {
+                        return _;
+                    }
+                });
+        }
+
+        function parseBlocks(markdown) {
+            const source = normalizeMarkdown(markdown);
+            const items = [];
+            let match;
+            while ((match = BLOCK_PATTERN.exec(source)) !== null) {
+                items.push((match[2] || '').trim());
+            }
+            return items.length ? items : [source];
+        }
+
+        function highlightTerm(container, term) {
+            const query = (term || '').trim();
+            if (!query) return;
+
+            const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const regex = new RegExp(escaped, 'ig');
+            const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+            const nodes = [];
+
+            while (walker.nextNode()) {
+                const node = walker.currentNode;
+                if (!node.nodeValue || !regex.test(node.nodeValue)) continue;
+                regex.lastIndex = 0;
+                nodes.push(node);
+            }
+
+            nodes.forEach((node) => {
+                const text = node.nodeValue;
+                const frag = document.createDocumentFragment();
+                let last = 0;
+                text.replace(regex, (match, offset) => {
+                    if (offset > last) frag.appendChild(document.createTextNode(text.slice(last, offset)));
+                    const mark = document.createElement('mark');
+                    mark.textContent = match;
+                    frag.appendChild(mark);
+                    last = offset + match.length;
+                    return match;
+                });
+                if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+                node.parentNode.replaceChild(frag, node);
+            });
+        }
+
+        if (assignment) {
+            const chunks = parseBlocks(assignment.dataset.md || '');
+            assignment.innerHTML = chunks
+                .map((chunk) => `<div style="margin-bottom:14px;">${DOMPurify.sanitize(marked.parse(chunk, {mangle:false, headerIds:true}))}</div>`)
+                .join('');
+            const searchTerm = new URLSearchParams(window.location.search).get('q') || '';
+            highlightTerm(assignment, searchTerm);
+        }
+    </script>
+</body>
+</html>

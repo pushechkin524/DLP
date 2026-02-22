@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Профиль · DLP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <style>
+        :root {
+            --bg: #0b0b0d;
+            --card: #111115;
+            --text: #f5f5f7;
+            --muted: #9a9aa3;
+            --border: #1f1f24;
+            --accent: #ffffff;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Manrope', system-ui, -apple-system, "Segoe UI", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 32px 24px 48px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: min(920px, 100%);
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 22px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 16px 48px rgba(0,0,0,0.35);
+        }
+
+        .avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 30px;
+            background: linear-gradient(135deg, #fff, #c9c9d2);
+            color: #0a0a0d;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            font-size: 36px;
+            border: 1px solid var(--border);
+            margin-bottom: 14px;
+            overflow: hidden;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        h1 { margin: 0 0 8px; }
+        h2 { margin: 0 0 10px; }
+        p { margin: 0; color: var(--muted); }
+
+        .field {
+            display: grid;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+
+        label {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: #0e0e12;
+            color: var(--text);
+            outline: none;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.04);
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn {
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            background: rgba(255,255,255,0.04);
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        .btn.primary {
+            background: linear-gradient(135deg, #fff, #bdbdc7);
+            color: #08080a;
+            border-color: #fff;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 12px;
+        }
+
+        .meta {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        @media (max-width: 900px) {
+            .container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="avatar">
+                {% if profile.avatar %}
+                    <img src="{{ profile.avatar.url }}" alt="avatar">
+                {% else %}
+                    {{ initials }}
+                {% endif %}
+            </div>
+            <h1>{{ full_name }}</h1>
+            <p>{{ email }}</p>
+            <div class="pill" style="margin-top:12px;"><i class="fa-regular fa-id-badge"></i> Deep Learning Platform</div>
+        </div>
+
+        <div class="card">
+            <h2>Профиль</h2>
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="field">
+                    <label>ФИО</label>
+                    <input type="text" value="{{ full_name }}" readonly>
+                </div>
+                <div class="field">
+                    <label>Email</label>
+                    <input type="email" value="{{ email }}" readonly>
+                </div>
+                <div class="field">
+                    <label>Телефон</label>
+                    <input type="tel" name="phone" value="{{ profile.phone }}" placeholder="+7 (___) ___-__-__">
+                </div>
+                <div class="field">
+                    <label>Ссылка на Telegram</label>
+                    <input type="url" name="telegram_url" value="{{ profile.telegram_url }}" placeholder="https://t.me/username">
+                </div>
+                <div class="field">
+                    <label>Аватар</label>
+                    <input type="file" name="avatar" accept="image/*">
+                </div>
+                <div class="actions">
+                    <button type="submit" class="btn primary">Сохранить</button>
+                    <a class="btn" href="{% url 'dashboard' %}">Назад в курсы</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="container" style="margin-top:20px; grid-template-columns: 1fr;">
+        <div class="card">
+            <h2 style="margin-top:0;">Мои курсы</h2>
+            <div class="grid">
+                {% for course in my_courses %}
+                    <div class="card" style="background:rgba(255,255,255,0.03);">
+                        {% if course.promo_image %}
+                            <img src="{{ course.promo_image.url }}" alt="{{ course.title }}" style="width:100%;height:140px;object-fit:cover;border-radius:12px;border:1px solid var(--border);margin-bottom:8px;">
+                        {% endif %}
+                        <div class="pill">{{ course.get_level_display }}</div>
+                        <h3 style="margin:10px 0 6px;">{{ course.title }}</h3>
+                        <p>{{ course.description|default:"Курс для вашего роста" }}</p>
+                        <div class="meta">
+                            <span><i class="fa-regular fa-clock"></i> {{ course.duration_weeks }} недель</span>
+                        </div>
+                        <div class="actions">
+                            <a class="btn primary" href="{% url 'course-detail' course.slug %}">Перейти</a>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="muted">Пока нет купленных курсов. Выберите любой из списка ниже.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+            <h2 style="margin-top:0;">Все курсы</h2>
+            <div class="grid">
+                {% for course in all_courses %}
+                    <div class="card" style="background:rgba(255,255,255,0.02);">
+                        {% if course.promo_image %}
+                            <img src="{{ course.promo_image.url }}" alt="{{ course.title }}" style="width:100%;height:140px;object-fit:cover;border-radius:12px;border:1px solid var(--border);margin-bottom:8px;">
+                        {% endif %}
+                        <div class="pill">{{ course.get_level_display }}</div>
+                        <h3 style="margin:10px 0 6px;">{{ course.title }}</h3>
+                        <p>{{ course.description|default:"Курс для вашего роста" }}</p>
+                        <div class="meta">
+                            <span><i class="fa-regular fa-clock"></i> {{ course.duration_weeks }} недель</span>
+                        </div>
+                        <div class="actions">
+                            <a class="btn" href="{% url 'course-detail' course.slug %}">Подробнее</a>
+                            <a class="btn primary" href="{% url 'course-buy' course.slug %}">Купить</a>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="muted">Курсы не найдены.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</body>
+</html>

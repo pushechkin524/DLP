@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ревьюер · Очередь ДЗ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg:#090b11; --card:#131826; --text:#edf1ff; --muted:#a7b0d3; --border:rgba(255,255,255,.12); }
+        * { box-sizing:border-box; }
+        body { margin:0; font-family:'Manrope',system-ui,sans-serif; background:linear-gradient(145deg,#090b11,#10182a); color:var(--text); min-height:100vh; padding:28px 18px 40px; }
+        .container { width:min(980px,100%); margin:0 auto; display:grid; gap:12px; }
+        .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; }
+        .item { display:grid; gap:8px; border:1px solid var(--border); border-radius:12px; padding:12px; background:rgba(255,255,255,.03); }
+        .meta { color:var(--muted); font-size:13px; }
+        .btn { display:inline-flex; text-decoration:none; color:var(--text); border:1px solid var(--border); border-radius:10px; padding:8px 10px; font-weight:700; }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <section class="card">
+            <h1 style="margin:0;">Очередь домашних заданий</h1>
+            <p class="meta" style="margin:8px 0 0;">Сортировка: от самых старых отправок к новым.</p>
+        </section>
+
+        {% for hw in queue %}
+            <article class="item">
+                <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <strong>{{ hw.lesson.module.course.title }} · {{ hw.lesson.title }}</strong>
+                    <span class="meta">Статус: {{ hw.get_status_display }}</span>
+                </div>
+                <div class="meta">Студент: {{ hw.student.get_full_name|default:hw.student.username }}</div>
+                <div class="meta">Отправлено: {{ hw.submitted_at|date:"d.m.Y H:i" }}</div>
+                <div class="meta">
+                    Ревьюер:
+                    {% if hw.reviewer %}
+                        {{ hw.reviewer.get_full_name|default:hw.reviewer.username }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </div>
+                <div><a class="btn" href="{% url 'reviewer-submission' hw.id %}">Открыть ДЗ</a></div>
+            </article>
+        {% empty %}
+            <section class="card"><span class="meta">Пока нет домашних заданий в очереди.</span></section>
+        {% endfor %}
+    </main>
+</body>
+</html>

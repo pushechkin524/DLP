@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="ru">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DLP · Платформа</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <style>
+        :root {
+            --bg: #0b0b0d;
+            --card: #111115;
+            --text: #f5f5f7;
+            --muted: #9a9aa3;
+            --border: #1f1f24;
+            --accent: #ffffff;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Manrope', system-ui, -apple-system, "Segoe UI", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 80px 1fr;
+        }
+
+        body.search-open {
+            overflow: hidden;
+        }
+
+        .rail {
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 18px 12px;
+            gap: 14px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.04), transparent 40%), var(--bg);
+        }
+
+        .rail button {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.03);
+            color: var(--text);
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s;
+        }
+
+        .rail button:hover {
+            background: rgba(255,255,255,0.07);
+            border-color: rgba(255,255,255,0.2);
+        }
+
+        header {
+            height: 76px;
+            border-bottom: 1px solid var(--border);
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            align-items: center;
+            gap: 16px;
+            padding: 0 28px;
+            position: sticky;
+            top: 0;
+            background: rgba(11,11,13,0.94);
+            backdrop-filter: blur(10px);
+            z-index: 5;
+        }
+
+        .tabs {
+            display: inline-flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .tab {
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.03);
+            color: var(--text);
+            cursor: pointer;
+            font-weight: 700;
+            transition: background 0.2s, border-color 0.2s;
+        }
+
+        .tab.active {
+            background: var(--accent);
+            color: #0c0c0f;
+            border-color: var(--accent);
+        }
+
+        .admin-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--accent);
+            background: var(--accent);
+            color: #0c0c0f;
+            font-weight: 800;
+            text-decoration: none;
+            box-shadow: 0 10px 30px rgba(255,255,255,0.08);
+        }
+
+        .profile {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #fff, #c9c9d2);
+            color: #0a0a0d;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            border: 1px solid var(--border);
+        }
+
+        main {
+            padding: 24px 28px 40px;
+        }
+
+        .title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .title-row h1 {
+            margin: 0;
+            font-size: 26px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+        }
+
+        .compact-grid {
+            grid-template-columns: repeat(auto-fill, minmax(320px, 360px));
+            justify-content: start;
+            gap: 14px;
+        }
+
+        .compact-grid .card {
+            padding: 14px;
+            gap: 8px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.09), rgba(255,255,255,0.05));
+            border-color: rgba(255,255,255,0.2);
+        }
+
+        .course-cover {
+            width: 100%;
+            height: 110px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px;
+            display: grid;
+            gap: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.04);
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .meta {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .status {
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .search-scrim {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+            z-index: 9;
+        }
+
+        .search-panel {
+            position: fixed;
+            left: 80px;
+            top: 0;
+            width: min(33vw, 520px);
+            min-width: 320px;
+            height: 100vh;
+            border-right: 1px solid var(--border);
+            background: linear-gradient(180deg, rgba(255,255,255,0.04), transparent 28%), var(--bg);
+            transform: translateX(calc(-100% - 80px));
+            transition: transform 0.22s ease;
+            z-index: 10;
+            display: grid;
+            grid-template-rows: auto 1fr;
+        }
+
+        .search-head {
+            padding: 18px;
+            border-bottom: 1px solid var(--border);
+            display: grid;
+            gap: 10px;
+        }
+
+        .search-head input {
+            width: 100%;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.04);
+            color: var(--text);
+            padding: 11px 12px;
+            outline: none;
+            font: inherit;
+        }
+
+        .search-results {
+            overflow: auto;
+            padding: 14px 12px 18px;
+            display: grid;
+            gap: 8px;
+            align-content: start;
+            grid-auto-rows: max-content;
+        }
+
+        .search-item {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            gap: 6px;
+            text-decoration: none;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px;
+            background: rgba(255,255,255,0.03);
+            color: var(--text);
+            min-height: 112px;
+        }
+
+        .search-item:hover {
+            background: rgba(255,255,255,0.06);
+        }
+
+        .search-item small {
+            color: var(--muted);
+            line-height: 1.35;
+        }
+
+        .search-item strong {
+            line-height: 1.25;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .search-item .search-meta {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .search-item .search-snippet {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .search-item mark {
+            background: #8cf0ff;
+            color: #0a0c11;
+            padding: 0 2px;
+            border-radius: 4px;
+        }
+
+        .notes-panel {
+            position: fixed;
+            left: 80px;
+            top: 0;
+            width: min(33vw, 520px);
+            min-width: 320px;
+            height: 100vh;
+            border-right: 1px solid var(--border);
+            background: linear-gradient(180deg, rgba(255,255,255,0.04), transparent 28%), var(--bg);
+            transform: translateX(calc(-100% - 80px));
+            transition: transform 0.22s ease;
+            z-index: 10;
+            display: grid;
+            grid-template-rows: auto 1fr;
+        }
+
+        .notes-head {
+            padding: 18px;
+            border-bottom: 1px solid var(--border);
+            display: grid;
+            gap: 10px;
+        }
+
+        .notes-list {
+            overflow: auto;
+            padding: 14px 12px 18px;
+            display: grid;
+            gap: 8px;
+            align-content: start;
+            grid-auto-rows: max-content;
+        }
+
+        .note-item {
+            display: grid;
+            gap: 6px;
+            text-decoration: none;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px;
+            background: rgba(255,255,255,0.03);
+            color: var(--text);
+        }
+
+        .note-item:hover {
+            background: rgba(255,255,255,0.06);
+        }
+
+        .note-item small {
+            color: var(--muted);
+            line-height: 1.35;
+        }
+
+        body.search-open .search-panel {
+            transform: translateX(0);
+        }
+
+        body.search-open .search-scrim {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        body.notes-open .notes-panel {
+            transform: translateX(0);
+        }
+
+        body.notes-open .search-scrim {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        @media (max-width: 800px) {
+            body { grid-template-columns: 1fr; }
+            .rail { flex-direction: row; justify-content: center; border-right: none; border-bottom: 1px solid var(--border); }
+            header { grid-template-columns: 1fr auto; gap: 12px; padding: 10px 18px; }
+            .tabs { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+            .search-panel { left: 0; width: 100vw; min-width: 0; transform: translateX(-110%); }
+            .notes-panel { left: 0; width: 100vw; min-width: 0; transform: translateX(-110%); }
+        }
+    </style>
+</head>
+<body>
+    <aside class="rail">
+        <button id="open-search" title="Поиск"><i class="fa-solid fa-magnifying-glass"></i></button>
+        <button id="open-notes" title="Заметки"><i class="fa-regular fa-note-sticky"></i></button>
+    </aside>
+
+    <div id="search-scrim" class="search-scrim"></div>
+    <aside id="search-panel" class="search-panel" aria-hidden="true">
+        <div class="search-head">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <strong>Поиск по урокам</strong>
+                <button id="close-search" class="tab" style="padding:6px 10px;">Закрыть</button>
+            </div>
+            <input id="lesson-search-input" type="text" placeholder="Введите слово для поиска...">
+            <small style="color:var(--muted);">Поиск выполняется по всем урокам ваших доступных курсов.</small>
+        </div>
+        <div id="search-results" class="search-results">
+            <div class="pill">Начните вводить запрос (минимум 2 символа).</div>
+        </div>
+    </aside>
+    <aside id="notes-panel" class="notes-panel" aria-hidden="true">
+        <div class="notes-head">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <strong>Мои заметки</strong>
+                <button id="close-notes" class="tab" style="padding:6px 10px;">Закрыть</button>
+            </div>
+            <small style="color:var(--muted);">Заметки из всех доступных вам уроков.</small>
+        </div>
+        <div id="notes-results" class="notes-list">
+            <div class="pill">Загружаю заметки...</div>
+        </div>
+    </aside>
+
+    <div>
+        <header>
+            <div class="tabs">
+                <a class="tab {% if active_tab == 'all' %}active{% endif %}" href="{% url 'dashboard' %}?tab=all">Все курсы</a>
+                <a class="tab {% if active_tab == 'my' %}active{% endif %}" href="{% url 'dashboard' %}?tab=my">Мои курсы</a>
+            </div>
+            <div>
+                {% if request.user.is_superuser or request.user.is_staff %}
+                    <a class="admin-btn" href="{% url 'admin-courses' %}">Панель администратора</a>
+                {% endif %}
+                {% if is_reviewer or request.user.is_staff %}
+                    <a class="tab" href="{% url 'reviewer-queue' %}">Очередь ревью</a>
+                {% endif %}
+                {% if is_curator or request.user.is_staff %}
+                    <a class="tab" href="{% url 'curator-groups' %}">Группы куратора</a>
+                {% endif %}
+                <a class="tab" href="{% url 'logout' %}">Выйти</a>
+            </div>
+            <a href="{% url 'profile' %}" class="profile" title="Профиль">
+                {% if profile.avatar %}
+                    <img src="{{ profile.avatar.url }}" alt="avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
+                {% else %}
+                    {{ request.user.first_name|default:"D"|slice:":1"|upper }}
+                {% endif %}
+            </a>
+        </header>
+
+        <main>
+            {% if active_tab == 'my' %}
+                <div class="title-row">
+                    <h1>Мои курсы</h1>
+                    <div class="pill"><i class="fa-regular fa-circle-dot"></i> DLP · Deep Learning Platform</div>
+                </div>
+
+                <div class="grid">
+                    {% for course in my_courses %}
+                    <article class="card">
+                        {% if course.promo_image %}
+                            <img src="{{ course.promo_image.url }}" alt="{{ course.title }}" class="course-cover">
+                        {% endif %}
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                            <div>
+                                <div class="pill">{{ course.get_level_display }}</div>
+                                <h3 style="margin:10px 0 6px;">{{ course.title }}</h3>
+                                <div class="meta">
+                                    <span><i class="fa-regular fa-clock"></i> {{ course.duration_weeks }} недель</span>
+                                    <span><i class="fa-solid fa-layer-group"></i> {{ course.modules.count }} модулей</span>
+                                </div>
+                            </div>
+                            <span class="status">Куплен</span>
+                        </div>
+                        <a class="tab active" style="width:100%;text-align:center;display:inline-block;text-decoration:none;" href="{% url 'course-detail' course.slug %}">Перейти к курсу</a>
+                    </article>
+                    {% empty %}
+                    <article class="card">Пока нет купленных курсов.</article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="title-row">
+                    <h1>Все курсы</h1>
+                    <div class="pill"><i class="fa-solid fa-cart-shopping"></i> Доступно к покупке</div>
+                </div>
+
+                <div class="grid compact-grid">
+                    {% for course in courses %}
+                    <article class="card">
+                        {% if course.promo_image %}
+                            <img src="{{ course.promo_image.url }}" alt="{{ course.title }}" class="course-cover">
+                        {% endif %}
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                            <div>
+                                <div class="pill">{{ course.get_level_display }}</div>
+                                <h3 style="margin:10px 0 6px;">{{ course.title }}</h3>
+                                <div class="meta">
+                                    <span><i class="fa-regular fa-clock"></i> {{ course.duration_weeks }} недель</span>
+                                    <span><i class="fa-solid fa-layer-group"></i> {{ course.modules.count }} модулей</span>
+                                </div>
+                            </div>
+                            <span class="status">{{ course.get_status_display }}</span>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <a class="tab active" style="text-align:center;display:inline-block;text-decoration:none;flex:1;" href="{% url 'course-detail' course.slug %}">Подробнее</a>
+                            {% if course.id in my_course_ids %}
+                                <span class="tab" style="text-align:center;display:inline-block;flex:1;cursor:default;opacity:.85;">
+                                    <i class="fa-regular fa-circle-check"></i> Уже у вас
+                                </span>
+                            {% else %}
+                                <a class="tab" style="text-align:center;display:inline-block;text-decoration:none;flex:1;" href="{% url 'course-buy' course.slug %}">Купить</a>
+                            {% endif %}
+                        </div>
+                    </article>
+                    {% empty %}
+                    <article class="card">Курсы не найдены.</article>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </main>
+    </div>
+    <script>
+        const bodyEl = document.body;
+        const openSearchBtn = document.getElementById('open-search');
+        const closeSearchBtn = document.getElementById('close-search');
+        const searchScrim = document.getElementById('search-scrim');
+        const searchInput = document.getElementById('lesson-search-input');
+        const searchResults = document.getElementById('search-results');
+        const openNotesBtn = document.getElementById('open-notes');
+        const closeNotesBtn = document.getElementById('close-notes');
+        const notesResults = document.getElementById('notes-results');
+
+        let searchTimeout = null;
+
+        function escapeHtml(value) {
+            return (value || '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('\"', '&quot;')
+                .replaceAll("'", '&#39;');
+        }
+
+        function highlight(text, query) {
+            if (!query) return escapeHtml(text);
+            const safe = escapeHtml(text);
+            const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            return safe.replace(new RegExp(`(${escaped})`, 'ig'), '<mark>$1</mark>');
+        }
+
+        function openSearchPanel() {
+            bodyEl.classList.remove('notes-open');
+            bodyEl.classList.add('search-open');
+            searchInput.focus();
+        }
+
+        function closeSearchPanel() {
+            bodyEl.classList.remove('search-open');
+        }
+
+        function openNotesPanel() {
+            bodyEl.classList.remove('search-open');
+            bodyEl.classList.add('notes-open');
+            loadNotes();
+        }
+
+        function closeNotesPanel() {
+            bodyEl.classList.remove('notes-open');
+        }
+
+        function renderResults(items, query) {
+            if (!items.length) {
+                searchResults.innerHTML = '<div class="pill">Ничего не найдено.</div>';
+                return;
+            }
+
+            searchResults.innerHTML = items.map((item) => `
+                <a class="search-item" href="${item.url}">
+                    <strong>${highlight(item.lesson_title, query)}</strong>
+                    <small class="search-meta">${escapeHtml(item.course_title)} · ${escapeHtml(item.module_title)} · ${escapeHtml(item.lesson_type)}</small>
+                    <small class="search-snippet">${highlight(item.snippet || '', query)}</small>
+                </a>
+            `).join('');
+        }
+
+        async function runSearch(query) {
+            if (query.length < 2) {
+                searchResults.innerHTML = '<div class="pill">Введите минимум 2 символа.</div>';
+                return;
+            }
+
+            searchResults.innerHTML = '<div class="pill">Ищу по урокам...</div>';
+            try {
+                const resp = await fetch(`/api/search/lessons/?q=${encodeURIComponent(query)}`, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+                const data = await resp.json();
+                renderResults(data.results || [], query);
+            } catch (_) {
+                searchResults.innerHTML = '<div class="pill">Ошибка поиска. Попробуйте еще раз.</div>';
+            }
+        }
+
+        openSearchBtn.addEventListener('click', openSearchPanel);
+        closeSearchBtn.addEventListener('click', closeSearchPanel);
+        openNotesBtn.addEventListener('click', openNotesPanel);
+        closeNotesBtn.addEventListener('click', closeNotesPanel);
+        searchScrim.addEventListener('click', () => {
+            closeSearchPanel();
+            closeNotesPanel();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeSearchPanel();
+                closeNotesPanel();
+            }
+        });
+
+        searchInput.addEventListener('input', () => {
+            const query = searchInput.value.trim();
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => runSearch(query), 250);
+        });
+
+        function renderNotes(items) {
+            if (!items.length) {
+                notesResults.innerHTML = '<div class="pill">Заметок пока нет.</div>';
+                return;
+            }
+
+            notesResults.innerHTML = items.map((item) => `
+                <a class="note-item" href="/app/lessons/${item.lesson_id}/">
+                    <strong>${escapeHtml(item.text)}</strong>
+                    <small>${escapeHtml(item.course_title)} · ${escapeHtml(item.lesson_title)}</small>
+                    ${item.context ? `<small>${escapeHtml(item.context)}</small>` : ''}
+                </a>
+            `).join('');
+        }
+
+        async function loadNotes() {
+            notesResults.innerHTML = '<div class="pill">Загружаю заметки...</div>';
+            try {
+                const resp = await fetch('/api/notes/', { credentials: 'same-origin' });
+                const data = await resp.json();
+                renderNotes(data.results || []);
+            } catch (_) {
+                notesResults.innerHTML = '<div class="pill">Не удалось загрузить заметки.</div>';
+            }
+        }
+    </script>
+</body>
+</html>

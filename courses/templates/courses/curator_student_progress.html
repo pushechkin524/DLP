@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Куратор · Прогресс студента</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg:#0b0b0d; --card:#111115; --text:#f5f5f7; --muted:#9a9aa3; --border:#1f1f24; --ok:#6cffb4; --todo:#515157; }
+        *{box-sizing:border-box}
+        body{margin:0;padding:28px;font-family:'Manrope',system-ui;background:var(--bg);color:var(--text)}
+        .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+        .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 12px 36px rgba(0,0,0,.35);margin-bottom:16px}
+        .pill{display:inline-flex;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.04);font-size:13px;color:var(--muted);text-decoration:none}
+        .progress{height:10px;border-radius:999px;background:#1a1a1f;overflow:hidden;border:1px solid var(--border)}
+        .bar{height:100%;background:linear-gradient(90deg,#5fe0ff,#6cffb4)}
+        .module{border:1px solid var(--border);border-radius:12px;padding:12px;background:rgba(255,255,255,.02);margin-bottom:10px}
+        .lesson{display:flex;align-items:center;gap:8px;padding:6px 0;color:var(--muted)}
+        .dot{width:10px;height:10px;border-radius:50%;background:var(--todo)}
+        .dot.done{background:var(--ok)}
+    </style>
+</head>
+<body>
+    <div class="top">
+        <div>
+            <h1 style="margin:0 0 8px;">{{ student.get_full_name|default:student.username }}</h1>
+            <div style="color:#9a9aa3;">{{ course.title }}</div>
+        </div>
+        <a class="pill" href="{% url 'curator-group-detail' group.id %}">Назад к группе</a>
+    </div>
+
+    <section class="card">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <strong>Пройдено уроков: {{ completed_lessons }} / {{ total_lessons }}</strong>
+            {% if current_lesson %}
+                <span style="color:#9a9aa3;">Текущий: {{ current_module.title }} · {{ current_lesson.title }}</span>
+            {% else %}
+                <span style="color:#6cffb4;">Курс пройден</span>
+            {% endif %}
+        </div>
+        <div class="progress">
+            <div class="bar" style="width:{% if total_lessons %}{% widthratio completed_lessons total_lessons 100 %}{% else %}0{% endif %}%"></div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2 style="margin:0 0 12px;">Модули и уроки</h2>
+        {% for module in modules %}
+            <article class="module">
+                <h3 style="margin:0 0 8px;">{{ module.order }}. {{ module.title }}</h3>
+                {% for lesson in module.lessons.all %}
+                    <div class="lesson">
+                        <span class="dot {% if lesson.is_completed %}done{% endif %}"></span>
+                        <span>{{ lesson.order }}. {{ lesson.title }}</span>
+                        {% if lesson.is_completed %}
+                            <span style="color:#6cffb4;">(пройден)</span>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <div style="color:#9a9aa3;">В модуле нет уроков.</div>
+                {% endfor %}
+            </article>
+        {% empty %}
+            <div style="color:#9a9aa3;">В курсе нет модулей.</div>
+        {% endfor %}
+    </section>
+</body>
+</html>

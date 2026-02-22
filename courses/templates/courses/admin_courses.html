@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ · Курсы</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg:#0b0b0d; --card:#111115; --text:#f5f5f7; --muted:#9a9aa3; --border:#1f1f24; }
+        *{box-sizing:border-box;}
+        body{margin:0;font-family:'Manrope',system-ui;background:var(--bg);color:var(--text);min-height:100vh;padding:28px;}
+        h1{margin:0 0 16px;}
+        .grid{display:grid;grid-template-columns:2fr 1fr;gap:18px;align-items:start;}
+        .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 12px 36px rgba(0,0,0,0.35);}
+        table{width:100%;border-collapse:collapse;color:var(--text);}
+        th,td{padding:10px;border-bottom:1px solid var(--border);text-align:left;}
+        a{color:var(--text);text-decoration:none;}
+        .pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.04);font-size:13px;color:var(--muted);}
+        form label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;}
+        form input, form textarea, form select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:#0e0e12;color:var(--text);margin-bottom:12px;}
+        button{padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:linear-gradient(135deg,#fff,#bdbdc7);color:#070708;font-weight:700;cursor:pointer;}
+    </style>
+</head>
+<body>
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h1 style="margin:0;">Администрирование курсов</h1>
+        <div style="display:flex;gap:8px;align-items:center;">
+            <a class="pill" href="{% url 'admin-stats' %}">Статистика</a>
+            {% if request.user.is_superuser %}
+                <a class="pill" href="{% url 'admin-users' %}">Пользователи и роли</a>
+            {% endif %}
+            <a class="pill" href="{% url 'logout' %}">Выйти</a>
+        </div>
+    </div>
+    <div class="grid">
+        <div class="card">
+            <table>
+                <thead>
+                    <tr><th>Курс</th><th>Цена</th><th>Модулей</th><th>Статус</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for course in courses %}
+                    <tr>
+                        <td>{{ course.title }}</td>
+                        <td>{{ course.price }} ₽</td>
+                        <td>{{ course.modules.count }}</td>
+                        <td><span class="pill">{{ course.get_status_display }}</span></td>
+                        <td>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                <a href="{% url 'admin-course-edit' course.slug %}" class="pill">Редактировать</a>
+                                <a href="{% url 'admin-course-sale-page-edit' course.slug %}" class="pill">Изменить sale page</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" style="color:var(--muted);">Курсов нет.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card">
+            <h3 style="margin-top:0;">Новый курс</h3>
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit">Создать</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

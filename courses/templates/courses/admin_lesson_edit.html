@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ru">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Урок · {{ lesson.title }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #090a0f;
+            --bg-2: #0f1118;
+            --card: #121521;
+            --text: #f3f5ff;
+            --muted: #a2abca;
+            --border: rgba(255,255,255,0.12);
+            --accent: #8ce6ff;
+            --danger: #ff8f9a;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Manrope', system-ui, -apple-system, "Segoe UI", sans-serif;
+            background:
+                radial-gradient(circle at 8% 10%, rgba(140,230,255,0.12), transparent 35%),
+                radial-gradient(circle at 90% 0%, rgba(194,160,255,0.10), transparent 32%),
+                linear-gradient(150deg, var(--bg), var(--bg-2));
+            color: var(--text);
+            min-height: 100vh;
+            padding: 26px 20px 36px;
+        }
+
+        .page {
+            width: min(1160px, 100%);
+            margin: 0 auto;
+            display: grid;
+            gap: 16px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .links { display: inline-flex; gap: 10px; align-items: center; }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 12px;
+            border-radius: 11px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.05);
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.8fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: 0 16px 44px rgba(0,0,0,0.35);
+        }
+
+        h1, h2, h3 { margin: 0; }
+
+        .subtitle {
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .field-grid {
+            margin-top: 16px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .field { display: grid; gap: 6px; }
+        .field.full { grid-column: 1 / -1; }
+
+        label {
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 700;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 11px 12px;
+            border-radius: 11px;
+            border: 1px solid var(--border);
+            background: #0d1019;
+            color: var(--text);
+            outline: none;
+            font: inherit;
+        }
+
+        textarea { min-height: 120px; resize: vertical; }
+
+        .errorlist {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            color: #ffb3bc;
+            font-size: 13px;
+        }
+
+        .builder-head {
+            margin-top: 18px;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .builder-tools {
+            display: inline-flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            border-radius: 11px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.06);
+            color: var(--text);
+            padding: 10px 12px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .btn.primary {
+            background: linear-gradient(135deg, #8ce6ff, #c2a0ff);
+            color: #081018;
+            border-color: transparent;
+        }
+
+        .btn.danger { color: var(--danger); }
+
+        .blocks {
+            display: grid;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .block {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px;
+            background: rgba(255,255,255,0.03);
+            display: grid;
+            gap: 10px;
+        }
+
+        .block-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .block-title {
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 800;
+            letter-spacing: 0.2px;
+        }
+
+        .block-actions {
+            display: inline-flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .mini {
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.06);
+            color: var(--text);
+            border-radius: 9px;
+            padding: 6px 9px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .helper {
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .preview {
+            margin-top: 10px;
+            border-radius: 11px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: #0c1018;
+        }
+
+        .preview img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .muted { color: var(--muted); }
+
+        .attachments { display: grid; gap: 10px; margin-top: 12px; }
+
+        .att {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px;
+            display: grid;
+            gap: 8px;
+            background: rgba(255,255,255,0.03);
+        }
+
+        .att-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .att-title {
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .att-actions { display: inline-flex; gap: 6px; }
+
+        .save-row {
+            margin-top: 14px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        @media (max-width: 980px) {
+            .layout { grid-template-columns: 1fr; }
+            .field-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="topbar">
+            <div class="links">
+                <a href="{% url 'admin-course-edit' lesson.module.course.slug %}" class="pill">← К курсу</a>
+                <a href="{% url 'logout' %}" class="pill">Выйти</a>
+            </div>
+            <span class="pill">{{ lesson.module.course.title }} · Модуль {{ lesson.module.order }}</span>
+        </div>
+
+        <div class="layout">
+            <div class="card">
+                <h1>Редактор урока</h1>
+                <p class="subtitle">Контент по-прежнему хранится в markdown, но собирается из блоков.</p>
+
+                <form method="post" id="lesson-form">
+                    {% csrf_token %}
+                    {{ form.non_field_errors }}
+
+                    <div class="field-grid">
+                        <div class="field full">
+                            <label for="{{ form.title.id_for_label }}">Название урока</label>
+                            {{ form.title }}
+                            {{ form.title.errors }}
+                        </div>
+                        <div class="field">
+                            <label for="{{ form.lesson_type.id_for_label }}">Тип урока</label>
+                            {{ form.lesson_type }}
+                            {{ form.lesson_type.errors }}
+                        </div>
+                        <div class="field">
+                            <label for="{{ form.order.id_for_label }}">Порядок</label>
+                            {{ form.order }}
+                            {{ form.order.errors }}
+                        </div>
+                    </div>
+
+                    <div class="builder-head">
+                        <h3>Блоки урока</h3>
+                        <div class="builder-tools">
+                            <button class="btn" type="button" id="add-text">+ Текстовый блок</button>
+                            <button class="btn" type="button" id="add-image">+ Блок картинки</button>
+                        </div>
+                    </div>
+
+                    <div id="blocks" class="blocks"></div>
+                    <div class="helper">Текстовый блок поддерживает любой markdown. В блоке картинки заполните URL, alt и подпись (опционально).</div>
+                    {% if form.content.errors %}
+                        {{ form.content.errors }}
+                    {% endif %}
+
+                    {{ form.content.as_hidden }}
+
+                    <div class="save-row">
+                        <button class="btn primary" type="submit">Сохранить урок</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Вложения</h2>
+                <p class="subtitle">Загрузите файл и вставьте markdown-сниппет в нужный блок.</p>
+
+                <form method="post" action="{% url 'admin-lesson-attachment-upload' lesson.id %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="field">
+                        <label for="att-file">Файл</label>
+                        <input id="att-file" type="file" name="file" required>
+                    </div>
+                    <div class="field">
+                        <label for="att-title">Подпись файла</label>
+                        <input id="att-title" type="text" name="title" placeholder="Описание (необязательно)">
+                    </div>
+                    <button class="btn" type="submit">Загрузить</button>
+                </form>
+
+                <div class="attachments">
+                    {% for att in attachments %}
+                        <div class="att">
+                            <div class="att-head">
+                                <div class="att-title">{{ att.title|default:att.file.name }}</div>
+                                <small class="muted">{{ att.file.url }}</small>
+                            </div>
+                            <div class="att-actions">
+                                <button type="button" class="mini" onclick="copyMd('{{ att.title|default:'file'|escapejs }}', '{{ att.file.url|escapejs }}', true)">Картинка</button>
+                                <button type="button" class="mini" onclick="copyMd('{{ att.title|default:'file'|escapejs }}', '{{ att.file.url|escapejs }}', false)">Ссылка</button>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="muted">Пока нет вложений.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <template id="block-text-template">
+        <article class="block" data-type="text">
+            <div class="block-header">
+                <span class="block-title">Текстовый блок</span>
+                <div class="block-actions">
+                    <button class="mini" type="button" data-action="up">↑</button>
+                    <button class="mini" type="button" data-action="down">↓</button>
+                    <button class="mini" type="button" data-action="remove">Удалить</button>
+                </div>
+            </div>
+            <label>Markdown</label>
+            <textarea data-role="text-markdown" placeholder="## Заголовок\n\nВаш текст..."></textarea>
+        </article>
+    </template>
+
+    <template id="block-image-template">
+        <article class="block" data-type="image">
+            <div class="block-header">
+                <span class="block-title">Блок картинки</span>
+                <div class="block-actions">
+                    <button class="mini" type="button" data-action="up">↑</button>
+                    <button class="mini" type="button" data-action="down">↓</button>
+                    <button class="mini danger" type="button" data-action="remove">Удалить</button>
+                </div>
+            </div>
+            <div class="field-grid">
+                <div class="field full">
+                    <label>URL картинки</label>
+                    <input type="url" data-role="img-url" placeholder="https://... или /media/...">
+                </div>
+                <div class="field">
+                    <label>Alt</label>
+                    <input type="text" data-role="img-alt" placeholder="Описание картинки">
+                </div>
+                <div class="field">
+                    <label>Подпись</label>
+                    <input type="text" data-role="img-caption" placeholder="Опционально">
+                </div>
+            </div>
+            <div class="preview" data-role="img-preview" hidden>
+                <img alt="preview">
+            </div>
+        </article>
+    </template>
+
+    <script>
+        const BLOCK_PATTERN = /<!--\s*DLP_BLOCK:(text|image)\s*-->\s*([\s\S]*?)\s*<!--\s*\/DLP_BLOCK\s*-->/g;
+
+        const blocksEl = document.getElementById('blocks');
+        const addTextBtn = document.getElementById('add-text');
+        const addImageBtn = document.getElementById('add-image');
+        const form = document.getElementById('lesson-form');
+        const contentInput = document.getElementById('id_content');
+
+        function normalizeMarkdown(md) {
+            return (md || '')
+                .replace(/\\u000d/gi, '\n')
+                .replace(/\\u000a/gi, '\n')
+                .replace(/\\r/gi, '\n')
+                .replace(/\\n/gi, '\n');
+        }
+
+        function parseImageMarkdown(md) {
+            const imageMatch = md.match(/!\[([^\]]*)\]\(([^)]+)\)/);
+            const captionMatch = md.match(/\n\*([^\n]+)\*\s*$/);
+            return {
+                url: imageMatch ? imageMatch[2].trim() : '',
+                alt: imageMatch ? imageMatch[1].trim() : '',
+                caption: captionMatch ? captionMatch[1].trim() : '',
+            };
+        }
+
+        function parseBlocksFromMarkdown(markdown) {
+            const result = [];
+            const source = normalizeMarkdown(markdown);
+            let match;
+
+            while ((match = BLOCK_PATTERN.exec(source)) !== null) {
+                const type = match[1];
+                const body = (match[2] || '').trim();
+                result.push({ type, body });
+            }
+
+            if (!result.length && source.trim()) {
+                result.push({ type: 'text', body: source.trim() });
+            }
+
+            return result;
+        }
+
+        function buildMarkdownFromBlocks() {
+            const blocks = [...blocksEl.querySelectorAll('.block')].map((block) => {
+                const type = block.dataset.type;
+
+                if (type === 'text') {
+                    const text = block.querySelector('[data-role="text-markdown"]').value.trim();
+                    if (!text) return '';
+                    return `<!-- DLP_BLOCK:text -->\n${text}\n<!-- /DLP_BLOCK -->`;
+                }
+
+                if (type === 'image') {
+                    const url = block.querySelector('[data-role="img-url"]').value.trim();
+                    const alt = block.querySelector('[data-role="img-alt"]').value.trim();
+                    const caption = block.querySelector('[data-role="img-caption"]').value.trim();
+                    if (!url) return '';
+
+                    let imageMd = `![${alt}](${url})`;
+                    if (caption) imageMd += `\n\n*${caption}*`;
+                    return `<!-- DLP_BLOCK:image -->\n${imageMd}\n<!-- /DLP_BLOCK -->`;
+                }
+
+                return '';
+            });
+
+            return blocks.filter(Boolean).join('\n\n');
+        }
+
+        function createTextBlock(initialValue = '') {
+            const tpl = document.getElementById('block-text-template');
+            const node = tpl.content.firstElementChild.cloneNode(true);
+            node.querySelector('[data-role="text-markdown"]').value = initialValue;
+            wireBlockControls(node);
+            return node;
+        }
+
+        function updateImagePreview(block) {
+            const preview = block.querySelector('[data-role="img-preview"]');
+            const img = preview.querySelector('img');
+            const url = block.querySelector('[data-role="img-url"]').value.trim();
+            const alt = block.querySelector('[data-role="img-alt"]').value.trim();
+
+            if (url) {
+                img.src = url;
+                img.alt = alt || 'preview';
+                preview.hidden = false;
+            } else {
+                img.src = '';
+                preview.hidden = true;
+            }
+        }
+
+        function createImageBlock(initial = { url: '', alt: '', caption: '' }) {
+            const tpl = document.getElementById('block-image-template');
+            const node = tpl.content.firstElementChild.cloneNode(true);
+
+            const urlEl = node.querySelector('[data-role="img-url"]');
+            const altEl = node.querySelector('[data-role="img-alt"]');
+            const captionEl = node.querySelector('[data-role="img-caption"]');
+
+            urlEl.value = initial.url || '';
+            altEl.value = initial.alt || '';
+            captionEl.value = initial.caption || '';
+
+            [urlEl, altEl].forEach((el) => {
+                el.addEventListener('input', () => updateImagePreview(node));
+            });
+
+            updateImagePreview(node);
+            wireBlockControls(node);
+            return node;
+        }
+
+        function wireBlockControls(block) {
+            block.querySelectorAll('[data-action]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const action = btn.dataset.action;
+                    if (action === 'remove') {
+                        block.remove();
+                        ensureAtLeastOneBlock();
+                    }
+                    if (action === 'up' && block.previousElementSibling) {
+                        block.parentNode.insertBefore(block, block.previousElementSibling);
+                    }
+                    if (action === 'down' && block.nextElementSibling) {
+                        block.parentNode.insertBefore(block.nextElementSibling, block);
+                    }
+                });
+            });
+        }
+
+        function ensureAtLeastOneBlock() {
+            if (!blocksEl.querySelector('.block')) {
+                blocksEl.appendChild(createTextBlock(''));
+            }
+        }
+
+        function addTextBlock() {
+            blocksEl.appendChild(createTextBlock(''));
+        }
+
+        function addImageBlock() {
+            blocksEl.appendChild(createImageBlock());
+        }
+
+        addTextBtn.addEventListener('click', addTextBlock);
+        addImageBtn.addEventListener('click', addImageBlock);
+
+        form.addEventListener('submit', () => {
+            contentInput.value = buildMarkdownFromBlocks();
+        });
+
+        (function hydrateFromStoredMarkdown() {
+            const existing = contentInput.value || '';
+            const parsed = parseBlocksFromMarkdown(existing);
+
+            if (!parsed.length) {
+                blocksEl.appendChild(createTextBlock(''));
+                return;
+            }
+
+            parsed.forEach((block) => {
+                if (block.type === 'image') {
+                    blocksEl.appendChild(createImageBlock(parseImageMarkdown(block.body)));
+                } else {
+                    blocksEl.appendChild(createTextBlock(block.body));
+                }
+            });
+        })();
+
+        function copyMd(title, url, isImage) {
+            const md = isImage ? `![${title}](${url})` : `[${title}](${url})`;
+            navigator.clipboard.writeText(md).then(() => {
+                alert('Скопировано: ' + md);
+            });
+        }
+    </script>
+</body>
+</html>

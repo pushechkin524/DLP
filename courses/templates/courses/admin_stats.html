@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ · Статистика</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg:#0b0b0d; --card:#111115; --text:#f5f5f7; --muted:#9a9aa3; --border:#1f1f24; }
+        *{box-sizing:border-box;}
+        body{margin:0;font-family:'Manrope',system-ui;background:var(--bg);color:var(--text);min-height:100vh;padding:28px;}
+        .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+        h1{margin:0;}
+        .pill{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.04);font-size:13px;color:var(--muted);text-decoration:none;}
+        .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px;}
+        .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;box-shadow:0 12px 30px rgba(0,0,0,.3);}
+        .label{font-size:13px;color:var(--muted);}
+        .value{font-size:24px;font-weight:800;margin-top:6px;}
+        .filter{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:14px;}
+        .field{display:grid;gap:6px;}
+        .field label{font-size:13px;color:var(--muted);}
+        input{padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#0e0e12;color:var(--text);}
+        button{padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:linear-gradient(135deg,#fff,#bdbdc7);color:#070708;font-weight:700;cursor:pointer;}
+        table{width:100%;border-collapse:collapse;color:var(--text);}
+        th,td{padding:10px;border-bottom:1px solid var(--border);text-align:left;}
+        .muted{color:var(--muted);}
+    </style>
+</head>
+<body>
+    <div class="top">
+        <h1>Статистика платформы</h1>
+        <div style="display:flex;gap:8px;align-items:center;">
+            <a class="pill" href="{% url 'admin-courses' %}">К курсам</a>
+            {% if request.user.is_superuser %}
+                <a class="pill" href="{% url 'admin-users' %}">Пользователи и роли</a>
+            {% endif %}
+            <a class="pill" href="{% url 'logout' %}">Выйти</a>
+        </div>
+    </div>
+
+    <div class="grid">
+        <div class="card"><div class="label">Курсов всего</div><div class="value">{{ overview.courses_total }}</div></div>
+        <div class="card"><div class="label">Открытых курсов</div><div class="value">{{ overview.courses_open }}</div></div>
+        <div class="card"><div class="label">Архивных курсов</div><div class="value">{{ overview.courses_archived }}</div></div>
+        <div class="card"><div class="label">Пользователей</div><div class="value">{{ overview.users_total }}</div></div>
+        <div class="card"><div class="label">Студентов</div><div class="value">{{ overview.students_total }}</div></div>
+        <div class="card"><div class="label">Ревьюеров</div><div class="value">{{ overview.reviewers_total }}</div></div>
+        <div class="card"><div class="label">Записей на курсы</div><div class="value">{{ overview.enrollments_total }}</div></div>
+        <div class="card"><div class="label">Продаж за период</div><div class="value">{{ overview.sales_period_count }}</div></div>
+        <div class="card"><div class="label">Выручка за период</div><div class="value">{{ overview.sales_period_revenue }}</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px;">
+        <form method="get" class="filter">
+            <div class="field">
+                <label for="date_from">Дата с</label>
+                <input id="date_from" type="date" name="date_from" value="{{ date_from }}">
+            </div>
+            <div class="field">
+                <label for="date_to">Дата по</label>
+                <input id="date_to" type="date" name="date_to" value="{{ date_to }}">
+            </div>
+            <button type="submit">Показать статистику</button>
+            <button type="submit" name="export" value="1">Отчеты (Excel)</button>
+        </form>
+        <div class="muted">Кнопка «Отчеты (Excel)» выгружает продажи курсов за выбранный срок.</div>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">Продажи по курсам</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Курс</th>
+                    <th>Slug</th>
+                    <th>Продаж</th>
+                    <th>Выручка</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in sales_by_course %}
+                    <tr>
+                        <td>{{ row.course__title }}</td>
+                        <td class="muted">{{ row.course__slug }}</td>
+                        <td>{{ row.sales_count }}</td>
+                        <td>{{ row.revenue }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" class="muted">За выбранный период продаж нет.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

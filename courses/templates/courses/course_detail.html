@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ru">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ course.title }} · DLP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <style>
+        :root {
+            --bg: #0b0b0d;
+            --card: #111115;
+            --text: #f5f5f7;
+            --muted: #9a9aa3;
+            --border: #1f1f24;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Manrope', system-ui, -apple-system, "Segoe UI", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+        }
+        aside {
+            border-right: 1px solid var(--border);
+            padding: 24px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.04), transparent 50%), var(--bg);
+        }
+        main { padding: 28px 32px 48px; }
+        h1 { margin: 0 0 8px; }
+        h2 { margin: 18px 0 10px; }
+        .module {
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: var(--card);
+        }
+        .module-header {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border);
+            font-weight: 700;
+        }
+        .lessons {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .lessons li {
+            border-bottom: 1px solid var(--border);
+        }
+        .lessons li:last-child { border-bottom: none; }
+        .lesson-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            color: var(--text);
+            text-decoration: none;
+        }
+        .lesson-link:hover { background: rgba(255,255,255,0.04); }
+        .lesson-link.disabled {
+            color: #6f758c;
+            background: rgba(255,255,255,0.02);
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+        .pill {
+            padding: 6px 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.04);
+            font-size: 13px;
+            color: var(--muted);
+            display: inline-flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: 0 12px 36px rgba(0,0,0,0.35);
+        }
+        .chat-btn {
+            width: 100%;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+        }
+        .badge-count {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #6fb8ff;
+            color: #081018;
+            font-size: 11px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s ease;
+            z-index: 18;
+        }
+        .chat-panel {
+            position: fixed;
+            left: 320px;
+            top: 0;
+            width: min(34vw, 520px);
+            min-width: 320px;
+            height: 100vh;
+            border-right: 1px solid var(--border);
+            background: linear-gradient(180deg, rgba(255,255,255,0.04), transparent 30%), #0b0f19;
+            transform: translateX(calc(-100% - 320px));
+            transition: transform .2s ease;
+            z-index: 19;
+            display: grid;
+            grid-template-rows: auto 1fr;
+        }
+        body.chat-open .overlay { opacity: 1; pointer-events: auto; }
+        body.chat-open .chat-panel { transform: translateX(0); }
+        .chat-head {
+            padding: 14px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .chat-list {
+            overflow: auto;
+            padding: 12px;
+            display: grid;
+            gap: 10px;
+            align-content: start;
+        }
+        .chat-item {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px;
+            background: rgba(255,255,255,0.03);
+            display: grid;
+            gap: 6px;
+        }
+        a { color: inherit; }
+    </style>
+</head>
+<body>
+    <aside>
+        <a href="{% url 'dashboard' %}" class="pill" style="margin-bottom:16px;display:inline-flex;"><i class="fa-solid fa-arrow-left"></i> Назад</a>
+        {% if course.promo_image %}
+            <img src="{{ course.promo_image.url }}" alt="{{ course.title }}" style="width:100%;height:180px;object-fit:cover;border-radius:14px;border:1px solid var(--border);margin-bottom:12px;">
+        {% endif %}
+        <h2>{{ course.title }}</h2>
+        <p style="color:var(--muted); line-height:1.5;">{{ course.description|default:"Описание будет позже." }}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <span class="pill"><i class="fa-regular fa-star"></i> {{ course.get_level_display }}</span>
+            <span class="pill"><i class="fa-regular fa-clock"></i> {{ course.duration_weeks }} недель</span>
+            <span class="pill"><i class="fa-solid fa-layer-group"></i> {{ course.modules.count }} модулей</span>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+            {% if is_owned %}
+                <span class="pill" style="border-color:#6cffb4;color:#6cffb4;"><i class="fa-regular fa-circle-check"></i> У вас в доступе</span>
+                {% if is_launch_locked and selected_launch %}
+                    <span class="pill" style="border-color:#8cf0ff;color:#8cf0ff;"><i class="fa-regular fa-clock"></i> Уроки откроются {{ selected_launch.starts_at|date:"d.m.Y" }}</span>
+                {% endif %}
+            {% else %}
+                <form method="post" action="{% url 'course-buy' course.slug %}">
+                    {% csrf_token %}
+                    <button class="pill" style="border-color:#8cf0ff;color:#05060c;background:linear-gradient(135deg,#8cf0ff,#f7ce68);font-weight:800;cursor:pointer;">Купить за {{ course.price|floatformat:0 }} ₽</button>
+                </form>
+            {% endif %}
+        </div>
+        <div style="margin-top:12px;">
+            <button id="open-chat" class="pill chat-btn" {% if not has_group_chat %}disabled style="opacity:.45;cursor:not-allowed;"{% endif %}>
+                <i class="fa-regular fa-comments"></i> Чат
+                <span id="chat-badge" class="badge-count" {% if not chat_unread_count %}style="display:none;"{% endif %}>{{ chat_unread_count }}</span>
+            </button>
+        </div>
+    </aside>
+    <div id="chat-overlay" class="overlay"></div>
+    <aside id="chat-panel" class="chat-panel">
+        <div class="chat-head">
+            <strong>Чат группы</strong>
+            <button id="close-chat" class="pill" style="cursor:pointer;">Закрыть</button>
+        </div>
+        <div id="chat-list" class="chat-list">
+            <div class="card" style="padding:12px;color:var(--muted);">Загружаю сообщения...</div>
+        </div>
+    </aside>
+    <main>
+        <h1>Программа курса</h1>
+        {% for module in course.modules.all %}
+        <div class="module">
+            <div class="module-header">Модуль {{ module.order }} · {{ module.title }}</div>
+            <ul class="lessons">
+                {% for lesson in module.lessons.all %}
+                <li>
+                    {% if lesson.is_locked %}
+                    <span class="lesson-link disabled">
+                        <i class="fa-regular fa-lock"></i>
+                        <span>{{ lesson.order }}. {{ lesson.title }}</span>
+                        <span class="pill" style="margin-left:auto;">Закрыто до старта</span>
+                    </span>
+                    {% else %}
+                    <a class="lesson-link" href="{% if lesson.lesson_type == 'homework' %}{% url 'homework-workspace' lesson.id %}{% else %}{% url 'lesson-detail' lesson.id %}{% endif %}">
+                        <i class="fa-regular fa-file-lines"></i>
+                        <span>{{ lesson.order }}. {{ lesson.title }}</span>
+                        {% if lesson.homework_badge %}
+                            <span class="pill" style="border-color:{{ lesson.homework_badge.color }};color:{{ lesson.homework_badge.color }};">
+                                <i class="{{ lesson.homework_badge.icon }}"></i> {{ lesson.homework_badge.text }}
+                            </span>
+                        {% endif %}
+                        <span class="pill" style="margin-left:auto;">{{ lesson.get_lesson_type_display }}</span>
+                    </a>
+                    {% endif %}
+                </li>
+                {% empty %}
+                <li><div class="lesson-link" style="color:var(--muted);">Уроков пока нет.</div></li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% empty %}
+        <div class="card">Модулей пока нет.</div>
+        {% endfor %}
+    </main>
+    <script>
+        const openChatBtn = document.getElementById('open-chat');
+        const closeChatBtn = document.getElementById('close-chat');
+        const overlay = document.getElementById('chat-overlay');
+        const chatListEl = document.getElementById('chat-list');
+        const chatBadgeEl = document.getElementById('chat-badge');
+        const courseId = '{{ course.id }}';
+
+        function getCSRFToken() {
+            const match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+            return match ? decodeURIComponent(match[1]) : '';
+        }
+
+        function escapeHtml(value) {
+            return (value || '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#39;');
+        }
+
+        function setChatBadge(count) {
+            const value = Number(count || 0);
+            if (!chatBadgeEl) return;
+            if (value > 0) {
+                chatBadgeEl.style.display = 'inline-flex';
+                chatBadgeEl.textContent = value > 99 ? '99+' : `${value}`;
+            } else {
+                chatBadgeEl.style.display = 'none';
+            }
+        }
+
+        function openChat() {
+            document.body.classList.add('chat-open');
+        }
+
+        function closeChat() {
+            document.body.classList.remove('chat-open');
+        }
+
+        function chatItemTemplate(item) {
+            return `
+                <article class="chat-item">
+                    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+                        <strong>${escapeHtml(item.author)}</strong>
+                        <small style="color:var(--muted);">${escapeHtml(item.created_at)}</small>
+                    </div>
+                    <div style="line-height:1.6;">${escapeHtml(item.text)}</div>
+                </article>
+            `;
+        }
+
+        async function markRead() {
+            const form = new URLSearchParams();
+            form.set('course_id', courseId);
+            await fetch('/api/group-chat/mark-read/', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'X-CSRFToken': getCSRFToken(),
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: form.toString(),
+            });
+        }
+
+        async function loadChat() {
+            chatListEl.innerHTML = '<div class="card" style="padding:12px;color:var(--muted);">Загружаю сообщения...</div>';
+            try {
+                const resp = await fetch(`/api/group-chat/?course_id=${encodeURIComponent(courseId)}`, {
+                    credentials: 'same-origin',
+                });
+                const data = await resp.json();
+                setChatBadge(data.unread_count || 0);
+                const items = data.results || [];
+                if (!items.length) {
+                    chatListEl.innerHTML = '<div class="card" style="padding:12px;color:var(--muted);">Пока сообщений нет.</div>';
+                } else {
+                    chatListEl.innerHTML = items.map(chatItemTemplate).join('');
+                }
+                await markRead();
+                setChatBadge(0);
+            } catch (_) {
+                chatListEl.innerHTML = '<div class="card" style="padding:12px;color:var(--muted);">Не удалось загрузить чат.</div>';
+            }
+        }
+
+        openChatBtn?.addEventListener('click', async () => {
+            if (openChatBtn.disabled) return;
+            openChat();
+            await loadChat();
+        });
+        closeChatBtn?.addEventListener('click', closeChat);
+        overlay?.addEventListener('click', closeChat);
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeChat();
+        });
+    </script>
+</body>
+</html>

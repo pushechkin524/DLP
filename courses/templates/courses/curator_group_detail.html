@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Куратор · Группа</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg:#0b0b0d; --card:#111115; --text:#f5f5f7; --muted:#9a9aa3; --border:#1f1f24; }
+        *{box-sizing:border-box}
+        body{margin:0;padding:28px;font-family:'Manrope',system-ui;background:var(--bg);color:var(--text)}
+        .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 12px 36px rgba(0,0,0,.35);margin-bottom:16px}
+        .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+        .pill{display:inline-flex;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.04);font-size:13px;color:var(--muted);text-decoration:none}
+        .item{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.03);margin-bottom:8px}
+        .item:last-child{margin-bottom:0}
+        select,button{border-radius:10px;border:1px solid var(--border);background:#0e0e12;color:var(--text);padding:10px 12px;font:inherit}
+        button{cursor:pointer}
+        .btn-primary{font-weight:700;background:linear-gradient(135deg,#fff,#bdbdc7);color:#070708}
+        .muted{color:var(--muted)}
+    </style>
+</head>
+<body>
+    <div class="top">
+        <div>
+            <h1 style="margin:0 0 8px;">{{ group.title }}</h1>
+            <div class="muted">{{ group.course.title }} · {{ group.launch.starts_at|date:"d.m.Y" }}</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+            <a class="pill" href="{% url 'curator-groups' %}">Все группы</a>
+            <a class="pill" href="{% url 'dashboard' %}">К платформе</a>
+        </div>
+    </div>
+
+    <section class="card">
+        <h2 style="margin:0 0 12px;">Добавить студента</h2>
+        <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_member">
+            <select name="student_id" style="min-width:320px;flex:1;">
+                <option value="">Выберите студента</option>
+                {% for enrollment in candidates %}
+                    <option value="{{ enrollment.user.id }}">{{ enrollment.user.get_full_name|default:enrollment.user.username }} ({{ enrollment.user.email|default:"—" }})</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn-primary">Добавить</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2 style="margin:0 0 12px;">Студенты группы</h2>
+        {% for member in members %}
+            <article class="item">
+                <div>
+                    <strong>{{ member.student.get_full_name|default:member.student.username }}</strong>
+                    <div class="muted">{{ member.student.email|default:"—" }}</div>
+                </div>
+                <div style="display:flex;gap:8px;">
+                    <a class="pill" href="{% url 'curator-student-progress' group.id member.student.id %}">Прогресс</a>
+                    <a class="pill" href="{% url 'curator-student-profile' group.id member.student.id %}">Профиль</a>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="remove_member">
+                        <input type="hidden" name="member_id" value="{{ member.id }}">
+                        <button type="submit">Удалить</button>
+                    </form>
+                </div>
+            </article>
+        {% empty %}
+            <div class="muted">В группе пока нет студентов.</div>
+        {% endfor %}
+    </section>
+
+    <section class="card">
+        <h2 style="margin:0 0 12px;">Инфо-чат группы</h2>
+        <form method="post" style="display:grid;gap:8px;margin-bottom:12px;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="post_message">
+            <textarea name="message_text" rows="4" placeholder="Сообщение для всех студентов этой группы..." style="border-radius:10px;border:1px solid var(--border);background:#0e0e12;color:var(--text);padding:10px 12px;font:inherit;"></textarea>
+            <button type="submit" class="btn-primary" style="width:max-content;">Отправить сообщение</button>
+        </form>
+
+        {% for msg in group_messages %}
+            <article class="item" style="display:grid;gap:6px;">
+                <div>
+                    <strong>{{ msg.author.get_full_name|default:msg.author.username }}</strong>
+                    <span class="muted">· {{ msg.created_at|date:"d.m.Y H:i" }}</span>
+                </div>
+                <div>{{ msg.text|linebreaksbr }}</div>
+            </article>
+        {% empty %}
+            <div class="muted">Сообщений пока нет.</div>
+        {% endfor %}
+    </section>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Проверка ДЗ · {{ lesson.title }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
+    <style>
+        :root { --bg:#090b12; --card:#141a2a; --text:#edf1ff; --muted:#a8b2d7; --border:rgba(255,255,255,.12); }
+        * { box-sizing:border-box; }
+        body { margin:0; font-family:'Manrope',system-ui,sans-serif; background:linear-gradient(145deg,#090b12,#0f1728); color:var(--text); min-height:100vh; padding:26px 18px 40px; }
+        .container { width:min(980px,100%); margin:0 auto; display:grid; gap:12px; }
+        .card { background:var(--card); border:1px solid var(--border); border-radius:15px; padding:16px; }
+        .tabs { display:flex; gap:8px; flex-wrap:wrap; }
+        .tab { text-decoration:none; color:var(--muted); border:1px solid var(--border); border-radius:10px; padding:8px 10px; font-weight:700; }
+        .tab.active { background:rgba(255,255,255,.12); color:var(--text); }
+        .meta { color:var(--muted); font-size:13px; }
+        .btn { border:1px solid var(--border); border-radius:10px; padding:10px 12px; background:rgba(255,255,255,.06); color:var(--text); cursor:pointer; font-weight:700; }
+        .btn.ok { background:#193f2e; border-color:#2f7e5b; }
+        .btn.warn { background:#41262b; border-color:#8d4b56; }
+        textarea, input { width:100%; border:1px solid var(--border); border-radius:10px; padding:10px 11px; font:inherit; background:#0d1220; color:var(--text); }
+        .chat { display:grid; gap:8px; max-height:320px; overflow:auto; }
+        .msg { border:1px solid var(--border); border-radius:10px; background:rgba(255,255,255,.03); padding:10px; }
+        .md { line-height:1.7; }
+        .md img { max-width:100%; border-radius:12px; border:1px solid var(--border); }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <section class="card">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
+                <a class="tab" href="{% url 'reviewer-queue' %}">← К очереди</a>
+                <span class="meta">{{ lesson.module.course.title }} · {{ lesson.title }}</span>
+            </div>
+            <div class="meta" style="margin-top:8px;">Студент: {{ submission.student.get_full_name|default:submission.student.username }} · Статус: {{ submission.get_status_display }}</div>
+            <div class="tabs" style="margin-top:12px;">
+                <a class="tab {% if tab == 'review' %}active{% endif %}" href="?tab=review">Ревью</a>
+                <a class="tab {% if tab == 'chat' %}active{% endif %}" href="?tab=chat">Чат</a>
+                <a class="tab {% if tab == 'guide' %}active{% endif %}" href="?tab=guide">ДИ</a>
+            </div>
+        </section>
+
+        {% if tab == 'review' %}
+            <section class="card">
+                <h2 style="margin:0 0 8px;">Решение студента</h2>
+                <p class="meta" style="margin:0 0 8px;">Ссылка: {% if submission.submission_url %}<a href="{{ submission.submission_url }}" target="_blank" rel="noopener">{{ submission.submission_url }}</a>{% else %}не отправлена{% endif %}</p>
+                <div class="md" id="task" data-md="{{ lesson.content|escapejs }}"></div>
+            </section>
+
+            <section class="card">
+                <h3 style="margin:0 0 8px;">Результат проверки</h3>
+                <form method="post">
+                    {% csrf_token %}
+                    <label for="reviewer_comment" class="meta" style="display:block;margin-bottom:6px;">Комментарий ревьюера</label>
+                    <textarea id="reviewer_comment" name="reviewer_comment" rows="5" placeholder="Что хорошо, что исправить..."></textarea>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                        <button class="btn ok" type="submit" name="action" value="approve">Принять работу</button>
+                        <button class="btn warn" type="submit" name="action" value="request_changes">Отправить на доработку</button>
+                    </div>
+                </form>
+            </section>
+        {% elif tab == 'chat' %}
+            <section class="card">
+                <h2 style="margin:0 0 10px;">Чат по проекту</h2>
+                <div class="chat">
+                    {% for msg in chat_messages %}
+                        <div class="msg">
+                            <div class="meta">{{ msg.sender.get_full_name|default:msg.sender.username }} · {{ msg.created_at|date:"d.m.Y H:i" }}</div>
+                            <div>{{ msg.text }}</div>
+                        </div>
+                    {% empty %}
+                        <div class="meta">Сообщений пока нет.</div>
+                    {% endfor %}
+                </div>
+                <form method="post" style="margin-top:10px;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="chat">
+                    <textarea rows="4" name="chat_text" placeholder="Уточнение по задаче, вопрос студенту..."></textarea>
+                    <div style="margin-top:8px;"><button class="btn" type="submit">Отправить</button></div>
+                </form>
+            </section>
+        {% else %}
+            <section class="card">
+                <h2 style="margin:0 0 10px;">ДИ: инструкция ревьюеру</h2>
+                <ul style="margin:0;padding-left:20px;line-height:1.7;">
+                    <li>Проверьте, что ссылка открывается и решение соответствует формулировке задания.</li>
+                    <li>Оцените полноту выполнения, читаемость кода и корректность результата.</li>
+                    <li>Оставьте конструктивный комментарий: что хорошо и что улучшить.</li>
+                    <li>Если критичных проблем нет — нажмите «Принять работу».</li>
+                    <li>Если нужна доработка — отправьте на доработку с конкретными пунктами.</li>
+                </ul>
+            </section>
+        {% endif %}
+    </main>
+
+    <script>
+        const task = document.getElementById('task');
+        const BLOCK_PATTERN = /<!--\s*DLP_BLOCK:(text|image)\s*-->\s*([\s\S]*?)\s*<!--\s*\/DLP_BLOCK\s*-->/g;
+
+        function normalizeMarkdown(md) {
+            return (md || '')
+                .replace(/\\u000d/gi, '\n')
+                .replace(/\\u000a/gi, '\n')
+                .replace(/\\r/gi, '\n')
+                .replace(/\\n/gi, '\n');
+        }
+
+        if (task) {
+            const source = normalizeMarkdown(task.dataset.md || '');
+            const chunks = [];
+            let match;
+            while ((match = BLOCK_PATTERN.exec(source)) !== null) {
+                chunks.push((match[2] || '').trim());
+            }
+            if (!chunks.length && source.trim()) chunks.push(source.trim());
+            task.innerHTML = chunks
+                .map((chunk) => `<div style="margin-bottom:12px;">${DOMPurify.sanitize(marked.parse(chunk, {mangle:false, headerIds:true}))}</div>`)
+                .join('');
+        }
+    </script>
+</body>
+</html>

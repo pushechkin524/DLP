@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Куратор · Профиль студента</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg:#0b0b0d; --card:#111115; --text:#f5f5f7; --muted:#9a9aa3; --border:#1f1f24; }
+        *{box-sizing:border-box}
+        body{margin:0;padding:28px;font-family:'Manrope',system-ui;background:var(--bg);color:var(--text)}
+        .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+        .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 12px 36px rgba(0,0,0,.35);margin-bottom:16px}
+        .pill{display:inline-flex;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.04);font-size:13px;color:var(--muted);text-decoration:none}
+        .grid{display:grid;gap:12px}
+        @media(min-width:900px){.grid{grid-template-columns:220px 1fr}}
+        .avatar{width:160px;height:160px;border-radius:20px;border:1px solid var(--border);background:#0f1016;overflow:hidden;display:grid;place-items:center;font-size:48px;font-weight:800}
+        .avatar img{width:100%;height:100%;object-fit:cover}
+        .row{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--border)}
+        .row:last-child{border-bottom:none}
+        .label{font-size:12px;color:var(--muted)}
+    </style>
+</head>
+<body>
+    <div class="top">
+        <h1 style="margin:0;">Профиль студента</h1>
+        <div style="display:flex;gap:8px;">
+            <a class="pill" href="{% url 'curator-student-progress' group.id student.id %}">Прогресс</a>
+            <a class="pill" href="{% url 'curator-group-detail' group.id %}">Назад к группе</a>
+        </div>
+    </div>
+
+    <section class="card">
+        <div class="grid">
+            <div>
+                <div class="avatar">
+                    {% if student_profile.avatar %}
+                        <img src="{{ student_profile.avatar.url }}" alt="avatar">
+                    {% else %}
+                        {{ student.get_full_name|default:student.username|slice:":1"|upper }}
+                    {% endif %}
+                </div>
+            </div>
+            <div>
+                <div class="row">
+                    <span class="label">ФИО</span>
+                    <strong>{{ student.get_full_name|default:student.username }}</strong>
+                </div>
+                <div class="row">
+                    <span class="label">Email</span>
+                    <strong>{{ student.email|default:"—" }}</strong>
+                </div>
+                <div class="row">
+                    <span class="label">Телефон</span>
+                    <strong>{{ student_profile.phone|default:"—" }}</strong>
+                </div>
+                <div class="row">
+                    <span class="label">Telegram</span>
+                    {% if student_profile.telegram_url %}
+                        <a class="pill" href="{{ student_profile.telegram_url }}" target="_blank" rel="noopener noreferrer">{{ student_profile.telegram_url }}</a>
+                    {% else %}
+                        <strong>—</strong>
+                    {% endif %}
+                </div>
+                <div class="row">
+                    <span class="label">Курс / запуск</span>
+                    <strong>
+                        {{ group.course.title }}
+                        {% if enrollment and enrollment.selected_launch %}
+                            · {{ enrollment.selected_launch.starts_at|date:"d.m.Y" }}
+                        {% else %}
+                            · запуск не выбран
+                        {% endif %}
+                    </strong>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

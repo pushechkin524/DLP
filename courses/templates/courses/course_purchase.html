@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Покупка · {{ course.title }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #05060c;
+            --card: #0e1220;
+            --text: #f5f6fb;
+            --muted: #9da7c0;
+            --border: rgba(255,255,255,0.12);
+            --accent: linear-gradient(135deg, #8cf0ff, #f7ce68);
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Manrope', system-ui, -apple-system, "Segoe UI", sans-serif;
+            background: radial-gradient(circle at 18% 20%, rgba(140,240,255,0.1), transparent 32%),
+                        radial-gradient(circle at 70% 12%, rgba(247,206,104,0.08), transparent 30%),
+                        #05060c;
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 32px 18px;
+        }
+        .card {
+            width: min(880px, 100%);
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 28px;
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 24px;
+            box-shadow: 0 24px 80px rgba(0,0,0,0.45);
+        }
+        .course {
+            display: grid;
+            gap: 12px;
+        }
+        h1 { margin: 0; font-size: 26px; }
+        .muted { color: var(--muted); line-height: 1.6; margin: 0; }
+        .price {
+            font-size: 28px;
+            font-weight: 800;
+            margin: 8px 0;
+        }
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            color: var(--muted);
+        }
+        form {
+            display: grid;
+            gap: 14px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+        }
+        label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 6px; }
+        input, select {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: #0b0f1c;
+            color: var(--text);
+            outline: none;
+        }
+        input:focus, select:focus { border-color: #8cf0ff; }
+        .row { display: grid; gap: 10px; grid-template-columns: repeat(2, 1fr); }
+        .primary-btn {
+            border: none;
+            border-radius: 12px;
+            padding: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            background: var(--accent);
+            color: #05060c;
+            box-shadow: 0 18px 50px rgba(140,240,255,0.25);
+            width: 100%;
+        }
+        .back {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text);
+            text-decoration: none;
+            margin-bottom: 14px;
+        }
+        @media (max-width: 840px) {
+            .card { grid-template-columns: 1fr; }
+            .row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="course">
+            <a class="back" href="{% url 'course-detail' course.slug %}">← Назад к курсу</a>
+            <h1>{{ course.title }}</h1>
+            <p class="muted">{{ course.description|default:"Курс для вашего роста: теория, практика и поддержка наставников." }}</p>
+            <div class="pill">Уровень: {{ course.get_level_display }}</div>
+            <div class="pill">Длительность: {{ course.duration_weeks }} недель</div>
+            <div class="price">{{ course.price|floatformat:0 }} ₽</div>
+            <p class="muted">После оплаты курс автоматически откроется в личном кабинете. Квитанцию отправим на почту.</p>
+        </div>
+        <div>
+            <form method="post">
+                {% csrf_token %}
+                <div>
+                    <label>Когда начнется курс</label>
+                    <select name="launch_id" required>
+                        <option value="" selected disabled>Выберите запуск</option>
+                        {% for launch in launches %}
+                            <option value="{{ launch.id }}">{{ launch.starts_at|date:"d.m.Y" }}{% if launch.title %} · {{ launch.title }}{% endif %}</option>
+                        {% empty %}
+                            <option value="" disabled>Нет доступных запусков</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>Имя и фамилия</label>
+                    <input type="text" placeholder="Иван Иванов">
+                </div>
+                <div>
+                    <label>Email</label>
+                    <input type="email" placeholder="you@example.com">
+                </div>
+                <div class="row">
+                    <div>
+                        <label>Номер карты</label>
+                        <input type="text" inputmode="numeric" placeholder="4242 4242 4242 4242">
+                    </div>
+                    <div>
+                        <label>Срок (MM/YY)</label>
+                        <input type="text" inputmode="numeric" placeholder="12/28">
+                    </div>
+                </div>
+                <div class="row">
+                    <div>
+                        <label>CVC</label>
+                        <input type="text" inputmode="numeric" placeholder="123">
+                    </div>
+                    <div>
+                        <label>Промокод</label>
+                        <input type="text" placeholder="OPTIONAL">
+                    </div>
+                </div>
+                <button class="primary-btn" type="submit" {% if not launches %}disabled{% endif %}>Купить курс за {{ course.price|floatformat:0 }} ₽</button>
+                <p class="muted" style="margin:0;">Оплата по безопасному соединению. Данные карты не сохраняются.</p>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Редактирование курса · {{ course.title }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg:#0b0b0d; --card:#111115; --text:#f5f5f7; --muted:#9a9aa3; --border:#1f1f24; }
+        *{box-sizing:border-box;}
+        body{margin:0;font-family:'Manrope',system-ui;background:var(--bg);color:var(--text);min-height:100vh;padding:26px;}
+        h1{margin:0 0 10px;}
+        .layout{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+        .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 12px 36px rgba(0,0,0,0.35);}
+        .pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.04);font-size:13px;color:var(--muted);}
+        form label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;}
+        form input, form textarea, form select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:#0e0e12;color:var(--text);margin-bottom:12px;}
+        button{padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:linear-gradient(135deg,#fff,#bdbdc7);color:#070708;font-weight:700;cursor:pointer;}
+        .module{border:1px solid var(--border);border-radius:14px;margin-bottom:12px;}
+        .module-header{padding:12px 14px;border-bottom:1px solid var(--border);font-weight:700;}
+        .lesson{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid var(--border);}
+        a{color:var(--text);text-decoration:none;}
+        .muted{color:var(--muted);}
+        .inline-form{padding:12px 14px;border-top:1px solid var(--border);background:rgba(255,255,255,0.02);}
+        .inline-form form{margin:0;}
+        .inline-grid{display:grid;grid-template-columns:2fr 0.8fr 0.6fr auto;gap:8px;align-items:end;}
+        .inline-grid .field{margin:0;}
+        .inline-grid label{margin-bottom:4px;}
+        .inline-grid input, .inline-grid select, .inline-grid textarea{margin-bottom:0;}
+        .launch-item{border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:10px;background:rgba(255,255,255,.02);}
+        .launch-row{display:grid;grid-template-columns:1.2fr 1fr auto auto;gap:8px;align-items:end;}
+    </style>
+</head>
+<body>
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;">
+        <a href="{% url 'admin-courses' %}" class="pill" style="display:inline-flex;">← Все курсы</a>
+        <a href="{% url 'admin-course-sale-page-edit' course.slug %}" class="pill" style="display:inline-flex;">Sale page</a>
+        <a href="{% url 'logout' %}" class="pill" style="display:inline-flex;">Выйти</a>
+    </div>
+    <h1>{{ course.title }}</h1>
+    <div class="layout">
+        <div class="card">
+            <h3 style="margin-top:0;">Курс</h3>
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit">Сохранить курс</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0;">Запуски (след. группы)</h3>
+
+            {% for launch in launches %}
+                <div class="launch-item">
+                    <form method="post" action="{% url 'admin-course-launch-update' launch.id %}">
+                        {% csrf_token %}
+                        <div class="launch-row">
+                            <div>
+                                <label>Название</label>
+                                <input type="text" name="title" value="{{ launch.title }}" placeholder="Например, Вечерняя группа">
+                            </div>
+                            <div>
+                                <label>Дата старта</label>
+                                <input type="date" name="starts_at" value="{{ launch.starts_at|date:'Y-m-d' }}" required>
+                            </div>
+                            <div>
+                                <label>Активен</label>
+                                <select name="is_active">
+                                    <option value="True" {% if launch.is_active %}selected{% endif %}>Да</option>
+                                    <option value="False" {% if not launch.is_active %}selected{% endif %}>Нет</option>
+                                </select>
+                            </div>
+                            <div style="display:flex;gap:6px;">
+                                <button type="submit">Сохранить</button>
+                            </div>
+                        </div>
+                    </form>
+                    <form method="post" action="{% url 'admin-course-launch-delete' launch.id %}" style="margin-top:8px;">
+                        {% csrf_token %}
+                        <button type="submit" style="background:rgba(255,120,120,.14);color:#ffb3b3;border-color:rgba(255,120,120,.35);">Удалить</button>
+                    </form>
+                </div>
+            {% empty %}
+                <div class="muted">Пока нет запусков.</div>
+            {% endfor %}
+
+            <div class="inline-form" style="margin-top:8px;border:1px solid var(--border);border-radius:12px;">
+                <form method="post" action="{% url 'admin-course-launch-create' course.slug %}">
+                    {% csrf_token %}
+                    <label>Новый запуск</label>
+                    <input type="text" name="title" placeholder="Например, Утренний поток">
+                    <input type="date" name="starts_at" required>
+                    <select name="is_active">
+                        <option value="True" selected>Активен</option>
+                        <option value="False">Скрыт</option>
+                    </select>
+                    <button type="submit">Добавить запуск</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0;">Модули и уроки</h3>
+            {% for module in modules %}
+                <div class="module">
+                    <div class="module-header">Модуль {{ module.order }} · {{ module.title }}</div>
+                    {% for lesson in module.lessons.all %}
+                        <div class="lesson">
+                            <span>{{ lesson.order }}. {{ lesson.title }} · {{ lesson.get_lesson_type_display }}</span>
+                            <div style="display:flex;gap:8px;">
+                                <a class="pill" href="{% url 'admin-lesson-edit' lesson.id %}">Править</a>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="lesson muted">Нет уроков</div>
+                    {% endfor %}
+                    <div class="inline-form">
+                        <form method="post" action="{% url 'admin-lesson-create' module.id %}">
+                            {% csrf_token %}
+                            <div class="inline-grid">
+                                <div class="field">
+                                    <label>Название урока</label>
+                                    <input type="text" name="title" required placeholder="Новый урок">
+                                </div>
+                                <div class="field">
+                                    <label>Тип</label>
+                                    <select name="lesson_type">
+                                        {% for value, label in module.lessons.model.LESSON_TYPES %}
+                                            <option value="{{ value }}">{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label>Порядок</label>
+                                    <input type="number" name="order" min="1" value="{{ module.lessons.count|add:1 }}">
+                                </div>
+                                <div class="field">
+                                    <label> </label>
+                                    <button type="submit">Добавить урок</button>
+                                </div>
+                            </div>
+                            <div class="field" style="margin-top:8px;">
+                                <label>Содержимое</label>
+                                <textarea name="content" rows="3" placeholder="Краткое описание или текст урока"></textarea>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="muted">Нет модулей.</div>
+            {% endfor %}
+
+            <div class="inline-form" style="margin-top:10px;">
+                <form method="post" action="{% url 'admin-module-create' course.slug %}">
+                    {% csrf_token %}
+                    <div class="inline-grid">
+                        <div class="field">
+                            <label>Название модуля</label>
+                            <input type="text" name="title" required placeholder="Новый модуль">
+                        </div>
+                        <div class="field">
+                            <label>Порядок</label>
+                            <input type="number" name="order" min="1" value="{{ modules.count|add:1 }}">
+                        </div>
+                        <div class="field">
+                            <label> </label>
+                            <button type="submit">Добавить модуль</button>
+                        </div>
+                    </div>
+                    <div class="field" style="margin-top:8px;">
+                        <label>Описание</label>
+                        <textarea name="description" rows="2" placeholder="Кратко о модуле"></textarea>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
