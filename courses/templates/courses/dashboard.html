@@ -425,8 +425,12 @@
     <div>
         <header>
             <div class="tabs">
-                <a class="tab {% if active_tab == 'all' %}active{% endif %}" href="{% url 'dashboard' %}?tab=all">Все курсы</a>
-                <a class="tab {% if active_tab == 'my' %}active{% endif %}" href="{% url 'dashboard' %}?tab=my">Мои курсы</a>
+                {% if reviewer_courses_page %}
+                    <span class="tab active">Курсы ревьюера</span>
+                {% else %}
+                    <a class="tab {% if active_tab == 'all' %}active{% endif %}" href="{% url 'dashboard' %}?tab=all">Все курсы</a>
+                    <a class="tab {% if active_tab == 'my' %}active{% endif %}" href="{% url 'dashboard' %}?tab=my">Мои курсы</a>
+                {% endif %}
             </div>
             <div>
                 {% if request.user.is_superuser or request.user.is_staff %}
@@ -481,8 +485,14 @@
                 </div>
             {% else %}
                 <div class="title-row">
-                    <h1>Все курсы</h1>
-                    <div class="pill"><i class="fa-solid fa-cart-shopping"></i> Доступно к покупке</div>
+                    <h1>{% if reviewer_courses_page %}Курсы ревьюера{% else %}Все курсы{% endif %}</h1>
+                    <div class="pill">
+                        {% if reviewer_courses_page %}
+                            <i class="fa-regular fa-circle-check"></i> Назначены администратором
+                        {% else %}
+                            <i class="fa-solid fa-cart-shopping"></i> Доступно к покупке
+                        {% endif %}
+                    </div>
                 </div>
 
                 <div class="grid compact-grid">
@@ -504,7 +514,11 @@
                         </div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;">
                             <a class="tab active" style="text-align:center;display:inline-block;text-decoration:none;flex:1;" href="{% url 'course-detail' course.slug %}">Подробнее</a>
-                            {% if course.id in my_course_ids %}
+                            {% if reviewer_courses_page %}
+                                <span class="tab" style="text-align:center;display:inline-block;flex:1;cursor:default;opacity:.85;">
+                                    <i class="fa-regular fa-circle-check"></i> Назначен
+                                </span>
+                            {% elif course.id in my_course_ids %}
                                 <span class="tab" style="text-align:center;display:inline-block;flex:1;cursor:default;opacity:.85;">
                                     <i class="fa-regular fa-circle-check"></i> Уже у вас
                                 </span>
@@ -514,7 +528,7 @@
                         </div>
                     </article>
                     {% empty %}
-                    <article class="card">Курсы не найдены.</article>
+                    <article class="card">{% if reviewer_courses_page %}Вас пока не назначили ни на один курс.{% else %}Курсы не найдены.{% endif %}</article>
                     {% endfor %}
                 </div>
             {% endif %}
@@ -650,5 +664,6 @@
             }
         }
     </script>
+    {% include "courses/theme_toggle.html" %}
 </body>
 </html>

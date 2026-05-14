@@ -320,6 +320,13 @@
 
                     {{ form.content.as_hidden }}
 
+                    <div class="field full" style="margin-top:16px;">
+                        <label for="{{ form.reviewer_instructions.id_for_label }}">Должностные инструкции для ревьюера</label>
+                        {{ form.reviewer_instructions }}
+                        <div class="helper">Появятся у ревьюера на вкладке «ДИ» при проверке этого домашнего задания. Можно писать чек-лист, критерии приемки и эталонные подсказки.</div>
+                        {{ form.reviewer_instructions.errors }}
+                    </div>
+
                     <div class="save-row">
                         <button class="btn primary" type="submit">Сохранить урок</button>
                     </div>
@@ -589,5 +596,6 @@
             });
         }
     </script>
+    {% include "courses/theme_toggle.html" %}
 </body>
 </html>

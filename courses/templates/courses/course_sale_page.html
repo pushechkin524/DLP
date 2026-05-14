@@ -7,92 +7,655 @@
     <title>{{ course.title }} · О курсе</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <style>
-        :root { --bg:#070910; --card:#121829; --text:#edf1ff; --muted:#9ea9d2; --border:rgba(255,255,255,.12); }
+        :root {
+            --bg: #05060c;
+            --bg-2: #0b1020;
+            --card: rgba(255,255,255,0.05);
+            --card-strong: rgba(255,255,255,0.08);
+            --text: #f5f6fb;
+            --muted: #a2a8bd;
+            --accent: #8cf0ff;
+            --accent-2: #f7ce68;
+            --accent-3: #6cffb4;
+            --border: rgba(255,255,255,0.12);
+            --glow: 0 18px 60px rgba(140,240,255,0.18);
+        }
+
         * { box-sizing: border-box; }
+
         body {
             margin: 0;
-            font-family: 'Manrope', system-ui, sans-serif;
+            font-family: 'Manrope', 'Space Grotesk', 'Segoe UI', sans-serif;
             color: var(--text);
-            background:
-                radial-gradient(circle at 12% 8%, rgba(140,230,255,.12), transparent 34%),
-                linear-gradient(145deg, #070910, #10182a);
             min-height: 100vh;
-            padding: 32px 18px 52px;
+            background:
+                radial-gradient(circle at 14% 18%, rgba(140,240,255,0.08), transparent 28%),
+                radial-gradient(circle at 72% 8%, rgba(247,206,104,0.07), transparent 26%),
+                linear-gradient(145deg, #05060c, #0b1020 55%, #070910);
+            overflow-x: hidden;
         }
-        .container { width:min(1100px,100%); margin:0 auto; display:grid; gap:16px; }
-        .hero { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:18px; }
-        .back { color:var(--muted); text-decoration:none; font-weight:700; }
-        h1 { margin:12px 0 8px; font-size:clamp(28px,4vw,44px); }
-        .meta { display:flex; gap:8px; flex-wrap:wrap; }
-        .pill { display:inline-flex; align-items:center; gap:6px; padding:8px 10px; border:1px solid var(--border); border-radius:10px; color:var(--muted); background:rgba(255,255,255,.04); font-size:13px; }
-        .gallery { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; }
-        .img-card { border:1px solid var(--border); border-radius:14px; overflow:hidden; background:var(--card); min-height:220px; }
-        .img-card img { width:100%; height:100%; object-fit:cover; display:block; }
-        .placeholder { height:100%; min-height:220px; display:grid; place-items:center; color:var(--muted); font-size:14px; }
-        .desc { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; line-height:1.75; white-space:pre-wrap; }
-        .actions { display:flex; gap:10px; flex-wrap:wrap; }
-        .btn { text-decoration:none; padding:12px 14px; border-radius:12px; border:1px solid var(--border); font-weight:700; color:var(--text); }
-        .btn.primary { background:linear-gradient(135deg,#8ce6ff,#c3a7ff); color:#07111a; border-color:transparent; }
-        @media (max-width:900px) { .gallery { grid-template-columns:1fr; } }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: -24% -10% auto;
+            height: 70%;
+            background: radial-gradient(circle at 40% 40%, rgba(140,240,255,0.22), rgba(108,255,180,0.12), transparent 60%);
+            filter: blur(70px);
+            opacity: 0.9;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+            background-size: 120px 120px;
+            opacity: 0.08;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        a { color: inherit; text-decoration: none; }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            backdrop-filter: saturate(140%) blur(12px);
+            background: rgba(5,6,12,0.78);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-bar {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 16px clamp(20px,4vw,36px);
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: center;
+            gap: 22px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 800;
+            letter-spacing: 0;
+        }
+
+        .brand img {
+            height: 38px;
+            width: auto;
+            display: block;
+        }
+
+        .brand span {
+            display: block;
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        nav {
+            justify-self: center;
+            display: inline-flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        nav a {
+            color: var(--text);
+            font-weight: 700;
+            padding: 9px 12px;
+            border-radius: 12px;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        nav a:hover { background: rgba(255,255,255,0.07); }
+
+        .nav-cta,
+        .btn.primary {
+            background: linear-gradient(135deg, #8cf0ff, #f7ce68);
+            color: #05060c;
+            border-color: transparent;
+            box-shadow: var(--glow);
+        }
+
+        .nav-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            border-radius: 14px;
+            font-weight: 800;
+        }
+
+        main {
+            position: relative;
+            z-index: 1;
+        }
+
+        .section {
+            padding: clamp(34px, 5vw, 72px) clamp(20px, 5vw, 42px);
+        }
+
+        .section.compact { padding-top: 0; }
+
+        .inner {
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        .hero {
+            min-height: calc(100vh - 74px);
+            display: grid;
+            align-items: center;
+            padding-bottom: clamp(28px, 4vw, 44px);
+        }
+
+        .hero-grid {
+            display: grid;
+            grid-template-columns: minmax(320px, 1.04fr) minmax(300px, 0.96fr);
+            gap: clamp(32px, 5vw, 64px);
+            align-items: center;
+        }
+
+        .hero-copy {
+            display: grid;
+            gap: 18px;
+            align-content: start;
+        }
+
+        .badge,
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            width: fit-content;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.05);
+            color: var(--muted);
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .badge { padding: 10px 14px; }
+        .pill { padding: 8px 11px; }
+
+        h1 {
+            font-family: 'Space Grotesk', 'Manrope', sans-serif;
+            margin: 0;
+            max-width: 760px;
+            font-size: clamp(42px, 5vw, 72px);
+            line-height: 1.03;
+            letter-spacing: 0;
+        }
+
+        h2 {
+            font-family: 'Space Grotesk', 'Manrope', sans-serif;
+            margin: 0;
+            font-size: clamp(28px, 3vw, 42px);
+            line-height: 1.1;
+            letter-spacing: 0;
+        }
+
+        .lead {
+            max-width: 760px;
+            color: var(--muted);
+            line-height: 1.7;
+            font-size: 17px;
+            margin: 0;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-height: 48px;
+            padding: 13px 18px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            color: var(--text);
+            background: rgba(255,255,255,0.04);
+            font-weight: 800;
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(120px, 1fr));
+            gap: 12px;
+            max-width: 660px;
+        }
+
+        .metric {
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.05);
+            border-radius: 18px;
+            padding: 16px;
+            min-height: 94px;
+            display: grid;
+            align-content: center;
+            gap: 5px;
+        }
+
+        .metric strong {
+            color: var(--accent);
+            font-size: 24px;
+            line-height: 1;
+        }
+
+        .metric span {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .visual-panel {
+            border: 1px solid var(--border);
+            border-radius: 26px;
+            background:
+                linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03)),
+                rgba(255,255,255,0.04);
+            min-height: 560px;
+            padding: clamp(18px, 3vw, 28px);
+            box-shadow: 0 28px 90px rgba(0,0,0,0.42);
+            display: grid;
+            gap: 14px;
+            align-content: stretch;
+        }
+
+        .hero-image {
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+            min-height: 320px;
+            background:
+                radial-gradient(circle at 25% 20%, rgba(140,240,255,0.28), transparent 34%),
+                radial-gradient(circle at 80% 65%, rgba(247,206,104,0.24), transparent 34%),
+                linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+            position: relative;
+        }
+
+        .hero-image img {
+            width: 100%;
+            height: 100%;
+            min-height: 320px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .hero-image .fallback {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            text-align: center;
+            color: var(--text);
+            font-weight: 800;
+            font-size: clamp(26px, 4vw, 44px);
+        }
+
+        .launch-strip {
+            display: grid;
+            gap: 10px;
+        }
+
+        .launch-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            background: rgba(255,255,255,0.05);
+            padding: 13px 14px;
+        }
+
+        .launch-item span {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: minmax(280px, 0.85fr) minmax(320px, 1.15fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        .panel {
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            background: rgba(255,255,255,0.045);
+            padding: clamp(20px, 3vw, 28px);
+            box-shadow: 0 18px 58px rgba(0,0,0,0.32);
+        }
+
+        .desc {
+            color: var(--muted);
+            line-height: 1.8;
+            white-space: pre-wrap;
+            font-size: 16px;
+        }
+
+        .features {
+            display: grid;
+            gap: 12px;
+        }
+
+        .feature {
+            display: grid;
+            grid-template-columns: 42px 1fr;
+            gap: 12px;
+            align-items: start;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 15px;
+            background: rgba(255,255,255,0.04);
+        }
+
+        .feature i {
+            display: grid;
+            place-items: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            color: #071013;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        }
+
+        .feature strong {
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .feature span {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.55;
+        }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 14px;
+        }
+
+        .gallery-side {
+            display: grid;
+            gap: 14px;
+        }
+
+        .img-card {
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 18% 15%, rgba(140,240,255,0.22), transparent 30%),
+                linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+            min-height: 220px;
+            position: relative;
+        }
+
+        .img-card.large { min-height: 454px; }
+
+        .img-card img {
+            width: 100%;
+            height: 100%;
+            min-height: inherit;
+            object-fit: cover;
+            display: block;
+        }
+
+        .placeholder {
+            min-height: inherit;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            text-align: center;
+            color: var(--muted);
+            font-weight: 700;
+        }
+
+        .final-cta {
+            border: 1px solid var(--border);
+            border-radius: 28px;
+            padding: clamp(24px, 4vw, 42px);
+            background:
+                radial-gradient(circle at 12% 20%, rgba(140,240,255,0.18), transparent 30%),
+                radial-gradient(circle at 88% 80%, rgba(247,206,104,0.14), transparent 32%),
+                rgba(255,255,255,0.05);
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 20px;
+            align-items: center;
+            box-shadow: 0 28px 90px rgba(0,0,0,0.36);
+        }
+
+        @media (max-width: 980px) {
+            .nav-bar { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 12px; }
+            nav { flex-wrap: wrap; justify-content: center; }
+            .hero { min-height: auto; }
+            .hero-grid,
+            .content-grid,
+            .final-cta { grid-template-columns: 1fr; }
+            .visual-panel { min-height: auto; }
+            .gallery { grid-template-columns: 1fr; }
+            .img-card.large { min-height: 280px; }
+        }
+
+        @media (max-width: 640px) {
+            .section { padding-left: 18px; padding-right: 18px; }
+            .meta-grid { grid-template-columns: 1fr; }
+            .btn { width: 100%; }
+            .launch-item { align-items: flex-start; flex-direction: column; }
+        }
     </style>
 </head>
 <body>
-    <main class="container">
-        <section class="hero">
-            <a class="back" href="{% url 'home' %}">← На главную</a>
-            <h1>{{ course.title }}</h1>
-            <div class="meta">
-                <span class="pill">{{ course.get_level_display }}</span>
-                <span class="pill">{{ course.duration_weeks }} недель</span>
-                <span class="pill">{{ course.price|floatformat:0 }} ₽</span>
-            </div>
-            <div class="actions" style="margin-top:14px;">
-                <a class="btn" href="{% url 'course-detail' course.slug %}">Программа курса</a>
-                <a class="btn primary" href="{% url 'course-buy' course.slug %}">Купить курс</a>
-            </div>
-            <div style="margin-top:14px; display:grid; gap:8px;">
-                <strong>Ближайшие запуски</strong>
-                {% for launch in launches|slice:":5" %}
-                    <div class="pill">{{ launch.starts_at|date:"d.m.Y" }}{% if launch.title %} · {{ launch.title }}{% endif %}</div>
-                {% empty %}
-                    <div class="pill">Запуски будут объявлены скоро.</div>
-                {% endfor %}
+    <header>
+        <div class="nav-bar">
+            <a class="brand" href="{% url 'home' %}">
+                <img src="/media/logo%20main.svg" alt="DLP logo">
+                <div>
+                    DLP · Deep Learning Platform
+                    <span>обучение онлайн</span>
+                </div>
+            </a>
+            <nav>
+                <a href="{% url 'home' %}#course-list">Курсы</a>
+                <a href="#program">О курсе</a>
+                <a href="#launches">Запуски</a>
+            </nav>
+            <a class="nav-cta" href="{% url 'course-buy' course.slug %}">
+                <i class="fa-solid fa-cart-shopping"></i>
+                Купить курс
+            </a>
+        </div>
+    </header>
+
+    <main>
+        <section class="section hero">
+            <div class="inner hero-grid">
+                <div class="hero-copy">
+                    <div class="badge"><i class="fa-solid fa-layer-group"></i> Курс DLP</div>
+                    <h1>{{ course.title }}</h1>
+                    <p class="lead">
+                        {{ course.description|default:"Практический курс с понятной программой, модулями, уроками и поддержкой на пути к результату." }}
+                    </p>
+                    <div class="btn-row">
+                        <a class="btn primary" href="{% url 'course-buy' course.slug %}">
+                            <i class="fa-solid fa-bolt"></i>
+                            Записаться на курс
+                        </a>
+                        <a class="btn" href="#program">
+                            <i class="fa-regular fa-file-lines"></i>
+                            Посмотреть программу
+                        </a>
+                    </div>
+                    <div class="meta-grid">
+                        <div class="metric">
+                            <strong>{{ course.price|floatformat:0 }} ₽</strong>
+                            <span>стоимость участия</span>
+                        </div>
+                        <div class="metric">
+                            <strong>{{ course.duration_weeks }}</strong>
+                            <span>недель обучения</span>
+                        </div>
+                        <div class="metric">
+                            <strong>{{ course.get_level_display }}</strong>
+                            <span>уровень курса</span>
+                        </div>
+                    </div>
+                </div>
+
+                <aside class="visual-panel" id="launches">
+                    <div class="hero-image">
+                        {% if course.promo_image %}
+                            <img src="{{ course.promo_image.url }}" alt="{{ course.title }}">
+                        {% elif course.sale_image_1 %}
+                            <img src="{{ course.sale_image_1.url }}" alt="{{ course.title }}">
+                        {% else %}
+                            <div class="fallback">{{ course.title }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="launch-strip">
+                        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;">
+                            <strong>Ближайшие запуски</strong>
+                            <span class="pill"><i class="fa-regular fa-clock"></i> поток</span>
+                        </div>
+                        {% for launch in launches|slice:":3" %}
+                            <div class="launch-item">
+                                <div>
+                                    <strong>{{ launch.starts_at|date:"d.m.Y" }}</strong>
+                                    {% if launch.title %}<span> · {{ launch.title }}</span>{% endif %}
+                                </div>
+                                <a class="pill" href="{% url 'course-buy' course.slug %}">
+                                    выбрать
+                                </a>
+                            </div>
+                        {% empty %}
+                            <div class="launch-item">
+                                <div>
+                                    <strong>Скоро</strong>
+                                    <span>запуски будут объявлены позже</span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </aside>
             </div>
         </section>
 
-        <section class="gallery">
-            <div class="img-card">
-                {% if course.sale_image_1 %}
-                    <img src="{{ course.sale_image_1.url }}" alt="{{ course.title }} image 1">
-                {% else %}
-                    <div class="placeholder">Фото 1</div>
-                {% endif %}
-            </div>
-            <div class="img-card">
-                {% if course.sale_image_2 %}
-                    <img src="{{ course.sale_image_2.url }}" alt="{{ course.title }} image 2">
-                {% else %}
-                    <div class="placeholder">Фото 2</div>
-                {% endif %}
-            </div>
-            <div class="img-card">
-                {% if course.sale_image_3 %}
-                    <img src="{{ course.sale_image_3.url }}" alt="{{ course.title }} image 3">
-                {% else %}
-                    <div class="placeholder">Фото 3</div>
-                {% endif %}
+        <section class="section compact" id="program">
+            <div class="inner content-grid">
+                <aside class="panel">
+                    <div class="features">
+                        <div class="feature">
+                            <i class="fa-solid fa-route"></i>
+                            <div>
+                                <strong>Структура по модулям</strong>
+                                <span>Материалы разбиты на последовательные блоки, чтобы двигаться без перегруза.</span>
+                            </div>
+                        </div>
+                        <div class="feature">
+                            <i class="fa-solid fa-list-check"></i>
+                            <div>
+                                <strong>Практика и задания</strong>
+                                <span>После теории можно закреплять навыки в практических уроках и домашках.</span>
+                            </div>
+                        </div>
+                        <div class="feature">
+                            <i class="fa-regular fa-comments"></i>
+                            <div>
+                                <strong>Обратная связь</strong>
+                                <span>Работы отправляются на проверку, а ответы остаются в личном кабинете.</span>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+                <article class="panel">
+                    <div class="badge" style="margin-bottom:14px;"><i class="fa-regular fa-compass"></i> Что внутри</div>
+                    <h2 style="margin-bottom:14px;">Программа и формат обучения</h2>
+                    <div class="desc">
+                        {% if course.sale_page_description %}
+                            {{ course.sale_page_description }}
+                        {% else %}
+                            {{ course.description|default:"Описание курса будет добавлено администратором." }}
+                        {% endif %}
+                    </div>
+                </article>
             </div>
         </section>
 
-        <section class="desc">
-            {% if course.sale_page_description %}
-                {{ course.sale_page_description }}
-            {% else %}
-                {{ course.description|default:"Описание курса будет добавлено администратором." }}
-            {% endif %}
+        <section class="section compact">
+            <div class="inner gallery">
+                <div class="img-card large">
+                    {% if course.sale_image_1 %}
+                        <img src="{{ course.sale_image_1.url }}" alt="{{ course.title }} image 1">
+                    {% elif course.promo_image %}
+                        <img src="{{ course.promo_image.url }}" alt="{{ course.title }}">
+                    {% else %}
+                        <div class="placeholder">Материалы курса и рабочий процесс</div>
+                    {% endif %}
+                </div>
+                <div class="gallery-side">
+                    <div class="img-card">
+                        {% if course.sale_image_2 %}
+                            <img src="{{ course.sale_image_2.url }}" alt="{{ course.title }} image 2">
+                        {% else %}
+                            <div class="placeholder">Командные задачи и практика</div>
+                        {% endif %}
+                    </div>
+                    <div class="img-card">
+                        {% if course.sale_image_3 %}
+                            <img src="{{ course.sale_image_3.url }}" alt="{{ course.title }} image 3">
+                        {% else %}
+                            <div class="placeholder">Прогресс, уроки и домашние задания</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section compact">
+            <div class="inner final-cta">
+                <div>
+                    <div class="badge" style="margin-bottom:12px;"><i class="fa-solid fa-rocket"></i> Готовы начать</div>
+                    <h2>{{ course.title }}</h2>
+                    <p class="lead" style="margin-top:10px;">Выберите запуск, оплатите курс и получите доступ к программе в личном кабинете.</p>
+                </div>
+                <div class="btn-row">
+                    <a class="btn primary" href="{% url 'course-buy' course.slug %}">
+                        <i class="fa-solid fa-cart-shopping"></i>
+                        Купить за {{ course.price|floatformat:0 }} ₽
+                    </a>
+                    <a class="btn" href="{% url 'home' %}#course-list">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        Все курсы
+                    </a>
+                </div>
+            </div>
         </section>
     </main>
+    {% include "courses/theme_toggle.html" %}
 </body>
 </html>

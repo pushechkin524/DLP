@@ -85,19 +85,18 @@
         {% else %}
             <section class="card">
                 <h2 style="margin:0 0 10px;">ДИ: инструкция ревьюеру</h2>
-                <ul style="margin:0;padding-left:20px;line-height:1.7;">
-                    <li>Проверьте, что ссылка открывается и решение соответствует формулировке задания.</li>
-                    <li>Оцените полноту выполнения, читаемость кода и корректность результата.</li>
-                    <li>Оставьте конструктивный комментарий: что хорошо и что улучшить.</li>
-                    <li>Если критичных проблем нет — нажмите «Принять работу».</li>
-                    <li>Если нужна доработка — отправьте на доработку с конкретными пунктами.</li>
-                </ul>
+                {% if lesson.reviewer_instructions %}
+                    <div class="md" id="guide" data-md="{{ lesson.reviewer_instructions|escapejs }}"></div>
+                {% else %}
+                    <div class="meta">Администратор пока не добавил должностные инструкции к этому домашнему заданию.</div>
+                {% endif %}
             </section>
         {% endif %}
     </main>
 
     <script>
         const task = document.getElementById('task');
+        const guide = document.getElementById('guide');
         const BLOCK_PATTERN = /<!--\s*DLP_BLOCK:(text|image)\s*-->\s*([\s\S]*?)\s*<!--\s*\/DLP_BLOCK\s*-->/g;
 
         function normalizeMarkdown(md) {
@@ -108,18 +107,22 @@
                 .replace(/\\n/gi, '\n');
         }
 
-        if (task) {
-            const source = normalizeMarkdown(task.dataset.md || '');
+        function renderMarkdown(target) {
+            if (!target) return;
+            const source = normalizeMarkdown(target.dataset.md || '');
             const chunks = [];
             let match;
             while ((match = BLOCK_PATTERN.exec(source)) !== null) {
                 chunks.push((match[2] || '').trim());
             }
             if (!chunks.length && source.trim()) chunks.push(source.trim());
-            task.innerHTML = chunks
+            target.innerHTML = chunks
                 .map((chunk) => `<div style="margin-bottom:12px;">${DOMPurify.sanitize(marked.parse(chunk, {mangle:false, headerIds:true}))}</div>`)
                 .join('');
         }
+        renderMarkdown(task);
+        renderMarkdown(guide);
     </script>
+    {% include "courses/theme_toggle.html" %}
 </body>
 </html>

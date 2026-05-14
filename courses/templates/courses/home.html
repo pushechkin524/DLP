@@ -601,6 +601,135 @@
         }
         .toast-stack .msg { pointer-events: auto; box-shadow: 0 18px 50px rgba(0,0,0,0.4); }
 
+        .support-dialog {
+            width: min(760px, calc(100vw - 32px));
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 0;
+            color: var(--text);
+            background: #090b12;
+            box-shadow: 0 34px 100px rgba(0,0,0,0.6);
+            overflow: hidden;
+        }
+
+        .support-dialog::backdrop {
+            background: rgba(0,0,0,0.72);
+            backdrop-filter: blur(10px);
+        }
+
+        .support-shell {
+            display: grid;
+            grid-template-columns: minmax(220px, 0.9fr) minmax(280px, 1.1fr);
+            min-height: 520px;
+        }
+
+        .support-info {
+            padding: 26px;
+            background: linear-gradient(160deg, rgba(140,240,255,0.14), rgba(247,206,104,0.08));
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .support-info h2,
+        .support-chat h2 {
+            margin: 0;
+            font-size: 24px;
+            letter-spacing: 0;
+        }
+
+        .contact-card {
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px;
+            background: rgba(255,255,255,0.06);
+            display: grid;
+            gap: 6px;
+        }
+
+        .contact-card span {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .support-chat {
+            padding: 26px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: rgba(255,255,255,0.03);
+        }
+
+        .support-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .dialog-close {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.06);
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        .support-thread {
+            min-height: 170px;
+            max-height: 250px;
+            overflow: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-right: 4px;
+        }
+
+        .support-bubble {
+            max-width: 86%;
+            padding: 11px 13px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.06);
+            line-height: 1.5;
+            color: var(--text);
+        }
+
+        .support-bubble.staff {
+            align-self: flex-start;
+            border-color: rgba(140,240,255,0.35);
+            background: rgba(140,240,255,0.08);
+        }
+
+        .support-bubble.user {
+            align-self: flex-end;
+            border-color: rgba(247,206,104,0.35);
+            background: rgba(247,206,104,0.08);
+        }
+
+        .support-form {
+            display: grid;
+            gap: 10px;
+            margin-top: auto;
+        }
+
+        .support-form input,
+        .support-form textarea {
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: rgba(255,255,255,0.06);
+            color: var(--text);
+            padding: 13px 14px;
+            resize: vertical;
+            font: inherit;
+        }
+
+        .support-form textarea { min-height: 96px; }
+
         @media (max-width: 1100px) {
             .hero-inner { grid-template-columns: 1fr; }
             .hero-visual { min-height: 360px; }
@@ -617,6 +746,8 @@
             .cta-row { width: 100%; }
             .cta { width: 100%; justify-content: center; }
             .hero-metrics { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+            .support-shell { grid-template-columns: 1fr; }
+            .support-info { border-right: none; border-bottom: 1px solid var(--border); }
         }
 
         @keyframes rotate { to { transform: rotate(360deg); } }
@@ -626,8 +757,7 @@
     <header>
         <div class="nav-bar">
             <a class="brand" href="/">
-                <!-- Замените src на свой логотип -->
-                <img src="{% static 'img/dlp-logo.svg' %}" alt="DLP logo">
+                <img src="/media/logo%20main.svg" alt="DLP logo">
                 <div>
                     DLP · Deep Learning Platform
                     <span>обучение онлайн</span>
@@ -635,9 +765,8 @@
             </a>
             <nav>
                 <a href="#courses">Курсы</a>
-                <a href="#formats">Форматы</a>
-                <a href="#contacts">Контакты</a>
-                <a href="#support">Поддержка</a>
+                <a href="#support" data-open-support="true">Контакты</a>
+                <a href="#support" data-open-support="true">Поддержка</a>
             </nav>
             <a class="nav-cta" href="#auth" id="nav-login">Войти</a>
         </div>
@@ -656,7 +785,7 @@
                     <h1>Онлайн‑обучение без лишнего шума.</h1>
                     <p class="tagline">Курсы, разделенные на модули и уроки, с лекциями и домашними заданиями. Управляйте прогрессом и прикрепляйте решения прямо в браузере.</p>
                     <div class="cta-row">
-                        <a class="cta primary" href="#formats"><i class="fa-solid fa-play"></i> Смотреть курсы</a>
+                        <a class="cta primary" href="#course-list"><i class="fa-solid fa-play"></i> Смотреть курсы</a>
                         <a class="cta ghost" href="#auth"><i class="fa-solid fa-flask"></i> Попробовать демо</a>
                     </div>
                     <div class="hero-metrics">
@@ -673,7 +802,7 @@
                             <div class="metric-label">поддержка</div>
                         </div>
                     </div>
-                    <div class="hero-footer" id="contacts">
+                    <div class="hero-footer">
                         <div class="pill"><i class="fa-regular fa-lightbulb"></i> Темный минимализм</div>
                         <div class="pill"><i class="fa-solid fa-lock"></i> Безопасная авторизация</div>
                         <div class="pill"><i class="fa-solid fa-rocket"></i> Быстрый старт</div>
@@ -711,7 +840,7 @@
             </div>
         </section>
 
-        <section class="hero" style="padding-top:0;">
+        <section class="hero" id="course-list" style="padding-top:0;">
             <div class="hero-inner" style="grid-template-columns:1fr;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
                     <h2 style="margin:0;">Курсы в продаже</h2>
@@ -779,8 +908,16 @@
                     <input type="hidden" name="action" value="signup">
                     <input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
                     <div class="field">
-                        <label for="name">Имя и фамилия</label>
-                        <input type="text" id="name" name="name" placeholder="Иван Иванов" required>
+                        <label for="last_name">Фамилия</label>
+                        <input type="text" id="last_name" name="last_name" placeholder="Иванов" autocomplete="family-name" required>
+                    </div>
+                    <div class="field">
+                        <label for="first_name">Имя</label>
+                        <input type="text" id="first_name" name="first_name" placeholder="Иван" autocomplete="given-name" required>
+                    </div>
+                    <div class="field">
+                        <label for="middle_name">Отчество</label>
+                        <input type="text" id="middle_name" name="middle_name" placeholder="Иванович" required>
                     </div>
                     <div class="field">
                         <label for="email2">Email</label>
@@ -788,18 +925,95 @@
                     </div>
                     <div class="field">
                         <label for="phone2">Телефон</label>
-                        <input type="tel" id="phone2" name="phone" placeholder="+7 999 123-45-67" required>
+                        <input
+                            type="tel"
+                            id="phone2"
+                            name="phone"
+                            value="+7 "
+                            placeholder="+7 999 123-45-67"
+                            pattern="^\+7[\d\s().-]{10,20}$"
+                            title="Введите телефон в формате +7 999 123-45-67"
+                            autocomplete="tel"
+                            required
+                        >
                     </div>
                     <div class="field">
                         <label for="password2">Пароль</label>
-                        <input type="password" id="password2" name="password" placeholder="Минимум 8 символов" required>
+                        <input
+                            type="password"
+                            id="password2"
+                            name="password"
+                            placeholder="Минимум 8 символов, A и !"
+                            pattern="(?=.*[A-ZА-ЯЁ])(?=.*[^A-Za-zА-Яа-яЁё0-9]).{8,}"
+                            title="Минимум 8 символов, одна заглавная буква и один спецсимвол"
+                            required
+                        >
                     </div>
+                    <label class="small" style="display:flex;gap:10px;align-items:flex-start;line-height:1.45;margin:-2px 0 4px;color:var(--muted);">
+                        <input type="checkbox" name="policy_accepted" required style="width:auto;margin-top:3px;">
+                        <span>Я принимаю политику конфиденциальности и пользовательское соглашение.</span>
+                    </label>
                     <button type="submit" class="primary-btn">Создать аккаунт</button>
                     <div class="form-foot"><div class="small">Уже есть аккаунт? Вернитесь к входу.</div></div>
                 </form>
             </div>
         </aside>
     </div>
+
+    <dialog class="support-dialog" id="support-dialog">
+        <div class="support-shell">
+            <section class="support-info">
+                <div>
+                    <div class="badge" style="margin-bottom:12px;">Контакты и поддержка</div>
+                    <h2>Напишите нам</h2>
+                </div>
+                <div class="contact-card">
+                    <span>Email</span>
+                    <strong>support@dlp.local</strong>
+                </div>
+                <div class="contact-card">
+                    <span>Режим ответа</span>
+                    <strong>ежедневно, 10:00-20:00</strong>
+                </div>
+                <div class="contact-card">
+                    <span>По вопросам обучения</span>
+                    <strong>курсы, оплата, доступ, домашние задания</strong>
+                </div>
+            </section>
+            <section class="support-chat">
+                <div class="support-head">
+                    <div>
+                        <h2>Чат поддержки</h2>
+                        <p class="tagline" style="font-size:14px;">Сообщения сохраняются в обращении. Ответ администратора появится здесь.</p>
+                    </div>
+                    <button class="dialog-close" type="button" data-close-support aria-label="Закрыть">×</button>
+                </div>
+                <div class="support-thread">
+                    {% for item in support_messages %}
+                        <div class="support-bubble {% if item.is_staff_reply %}staff{% else %}user{% endif %}">
+                            <strong>{% if item.is_staff_reply %}Поддержка{% else %}Вы{% endif %}</strong><br>
+                            {{ item.text|linebreaksbr }}
+                        </div>
+                    {% empty %}
+                        <div class="support-bubble staff">
+                            <strong>Поддержка</strong><br>
+                            Здравствуйте! Опишите вопрос, и администратор ответит в этом диалоге.
+                        </div>
+                    {% endfor %}
+                </div>
+                <form class="support-form" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="support_message">
+                    {% if not request.user.is_authenticated %}
+                        <input type="text" name="support_name" placeholder="Ваше имя">
+                        <input type="email" name="support_email" placeholder="Email для связи">
+                    {% endif %}
+                    <textarea name="support_text" placeholder="Напишите вопрос..." required></textarea>
+                    <button type="submit" class="primary-btn">Отправить сообщение</button>
+                </form>
+            </section>
+        </div>
+    </dialog>
 
     <script>
         const buttons = document.querySelectorAll('.tab-switch button');
@@ -809,6 +1023,7 @@
         };
         const title = document.getElementById('auth-title');
         const sub = document.getElementById('auth-sub');
+        const phoneInput = document.getElementById('phone2');
 
         buttons.forEach(btn => {
             btn.addEventListener('click', () => {
@@ -831,11 +1046,33 @@
             });
         });
 
+        phoneInput?.addEventListener('input', () => {
+            let digits = phoneInput.value.replace(/\D/g, '');
+            if (digits.startsWith('8')) digits = `7${digits.slice(1)}`;
+            if (!digits.startsWith('7')) digits = `7${digits}`;
+            digits = digits.slice(0, 11);
+            const tail = digits.slice(1);
+            const parts = [];
+            if (tail.slice(0, 3)) parts.push(tail.slice(0, 3));
+            if (tail.slice(3, 6)) parts.push(tail.slice(3, 6));
+            let formatted = '+7';
+            if (parts[0]) formatted += ` ${parts[0]}`;
+            if (parts[1]) formatted += ` ${parts[1]}`;
+            if (tail.slice(6, 8)) formatted += `-${tail.slice(6, 8)}`;
+            if (tail.slice(8, 10)) formatted += `-${tail.slice(8, 10)}`;
+            phoneInput.value = formatted.length > 2 ? formatted : '+7 ';
+        });
+
+        phoneInput?.addEventListener('focus', () => {
+            if (!phoneInput.value.trim()) phoneInput.value = '+7 ';
+        });
+
         // Slide-in auth panel
         const body = document.body;
         const navLogin = document.getElementById('nav-login');
         const scrim = document.getElementById('scrim');
         const sidebar = document.getElementById('auth');
+        const supportDialog = document.getElementById('support-dialog');
 
         const focusAuthInput = () => {
             const firstInput = sidebar?.querySelector('input[type=\"text\"], input[type=\"email\"], input[type=\"password\"]');
@@ -886,6 +1123,38 @@
 
         window.addEventListener('hashchange', () => {
             if (location.hash === '#auth') openAuth();
+            if (location.hash === '#support') openSupport();
+        });
+
+        const openSupport = () => {
+            if (!supportDialog?.open) {
+                supportDialog?.showModal();
+            }
+            if (location.hash !== '#support') {
+                history.replaceState(null, '', location.pathname + location.search + '#support');
+            }
+        };
+
+        const closeSupport = () => {
+            supportDialog?.close();
+            if (location.hash === '#support') {
+                history.replaceState(null, '', location.pathname + location.search);
+            }
+        };
+
+        document.querySelectorAll('[data-open-support=\"true\"]').forEach((link) => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                openSupport();
+            });
+        });
+
+        document.querySelectorAll('[data-close-support]').forEach((button) => {
+            button.addEventListener('click', closeSupport);
+        });
+
+        supportDialog?.addEventListener('click', (e) => {
+            if (e.target === supportDialog) closeSupport();
         });
 
         const url = new URL(window.location.href);
@@ -897,9 +1166,13 @@
         ) {
             openAuth();
         }
+        if (window.location.hash === '#support') {
+            openSupport();
+        }
 
         // если по какой-то причине окно остаётся неподвижным (например, z-index), принудительно кладём его выше
         sidebar?.style.setProperty('z-index', '90');
     </script>
+    {% include "courses/theme_toggle.html" %}
 </body>
 </html>

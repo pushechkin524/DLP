@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ · Поддержка</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg:#0b0b0d; --card:#111115; --text:#f5f5f7; --muted:#9a9aa3; --border:#1f1f24; --accent:#8cf0ff; }
+        *{box-sizing:border-box;}
+        body{margin:0;font-family:'Manrope',system-ui;background:var(--bg);color:var(--text);min-height:100vh;padding:28px;}
+        a{color:var(--text);text-decoration:none;}
+        .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;}
+        .nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+        .pill{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.04);font-size:13px;color:var(--muted);}
+        .pill.active{color:#071013;background:linear-gradient(135deg,#8cf0ff,#f7ce68);font-weight:800;}
+        .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 12px 36px rgba(0,0,0,0.35);}
+        table{width:100%;border-collapse:collapse;color:var(--text);}
+        th,td{padding:12px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;}
+        th{color:var(--muted);font-size:13px;font-weight:600;}
+        .subject{font-weight:700;margin-bottom:5px;}
+        .muted{color:var(--muted);font-size:13px;}
+        .status-open{color:#f7ce68;}
+        .status-answered{color:#8cf0ff;}
+        .status-closed{color:#9a9aa3;}
+        @media (max-width: 760px) {
+            body{padding:18px;}
+            table, thead, tbody, tr, th, td{display:block;}
+            thead{display:none;}
+            tr{border-bottom:1px solid var(--border);padding:10px 0;}
+            td{border-bottom:0;padding:7px 0;}
+        }
+    </style>
+</head>
+<body>
+    <div class="top">
+        <div>
+            <h1 style="margin:0 0 6px;">Поддержка</h1>
+            <div class="muted">Вопросы с главной страницы и ответы администраторов.</div>
+        </div>
+        <div class="nav">
+            <a class="pill" href="{% url 'admin-courses' %}">К курсам</a>
+            <a class="pill" href="{% url 'admin-stats' %}">Статистика</a>
+            <a class="pill" href="{% url 'admin-learning-analytics' %}">Результаты</a>
+            <a class="pill" href="{% url 'logout' %}">Выйти</a>
+        </div>
+    </div>
+
+    <div class="nav" style="margin-bottom:14px;">
+        <a class="pill {% if status_filter == 'active' %}active{% endif %}" href="{% url 'admin-support' %}">Активные</a>
+        <a class="pill {% if status_filter == 'closed' %}active{% endif %}" href="{% url 'admin-support' %}?status=closed">Закрытые</a>
+        <a class="pill {% if status_filter == 'all' %}active{% endif %}" href="{% url 'admin-support' %}?status=all">Все</a>
+    </div>
+
+    <div class="card">
+        <table>
+            <thead>
+                <tr><th>Обращение</th><th>Пользователь</th><th>Статус</th><th>Обновлено</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for ticket in tickets %}
+                    <tr>
+                        <td>
+                            <div class="subject">{{ ticket.subject }}</div>
+                            <div class="muted">
+                                {% with last=ticket.messages.last %}
+                                    {% if last %}{{ last.text|truncatechars:90 }}{% else %}Сообщений пока нет{% endif %}
+                                {% endwith %}
+                            </div>
+                        </td>
+                        <td>
+                            {{ ticket.user.get_full_name|default:ticket.user.username|default:ticket.name|default:"Гость" }}
+                            {% if ticket.email %}<div class="muted">{{ ticket.email }}</div>{% endif %}
+                        </td>
+                        <td><span class="status-{{ ticket.status }}">{{ ticket.get_status_display }}</span></td>
+                        <td class="muted">{{ ticket.updated_at|date:"d.m.Y H:i" }}</td>
+                        <td><a class="pill active" href="{% url 'admin-support-detail' ticket.id %}">Открыть</a></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="muted">Обращений пока нет.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "courses/theme_toggle.html" %}
+</body>
+</html>

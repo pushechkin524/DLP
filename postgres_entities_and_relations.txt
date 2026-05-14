@@ -1,0 +1,409 @@
+DLP (Deep Learning Platform)
+Сущности (таблицы) приложения и связи (PostgreSQL / логическая схема БД)
+
+Примечание:
+- Ниже перечислены сущности, которые используются приложением по текущим моделям Django.
+- Приложение использует встроенную модель пользователя Django (`auth_user`) и группы (`auth_group`) для ролей.
+- В приложении `users` собственные сущности отсутствуют (users/models.py пустой).
+
+==================================================
+1. AUTH (встроенные сущности Django, используемые в проекте)
+==================================================
+
+1.1. auth_user
+Назначение: учетные записи пользователей (студенты, ревьюеры, кураторы, администраторы, superuser).
+
+Поля (основные используемые):
+- id : integer, PK
+- username : varchar(150), UNIQUE, NOT NULL
+- first_name : varchar(150)
+- last_name : varchar(150)
+- email : varchar(254)
+- is_staff : boolean
+- is_superuser : boolean
+- is_active : boolean
+- date_joined : timestamp
+- last_login : timestamp
+
+Связи:
+- 1 : 1 с `courses_profile`
+- 1 : M с `courses_enrollment`
+- 1 : M с `courses_curatorgroup` (как curator)
+- 1 : M с `courses_curatorgroupmember` (как student)
+- 1 : M с `courses_curatorgroupmessage` (как author)
+- 1 : M с `courses_curatorgroupmessageread`
+- 1 : M с `courses_lessonprogress`
+- 1 : M с `learning_homeworksubmission` (как student)
+- 1 : M с `learning_homeworksubmission` (как reviewer, nullable FK)
+- 1 : M с `learning_homeworkchatmessage`
+- 1 : M с `learning_lessonnote`
+- M : N с `auth_group` через `auth_user_groups`
+
+
+1.2. auth_group
+Назначение: хранение групп ролей (`reviewer`, `curator` и др.).
+
+Поля:
+- id : integer, PK
+- name : varchar(150), UNIQUE, NOT NULL
+
+Связи:
+- M : N с `auth_user` через `auth_user_groups`
+
+
+1.3. auth_user_groups
+Назначение: таблица связи пользователей и групп ролей.
+
+Поля:
+- id : bigint, PK
+- user_id : integer, FK -> auth_user.id
+- group_id : integer, FK -> auth_group.id
+
+Ограничения:
+- UNIQUE (user_id, group_id)
+
+
+==================================================
+2. COURSES APP (основные сущности платформы)
+==================================================
+
+2.1. courses_profile
+Назначение: профиль пользователя платформы (доп. данные к auth_user).
+
+Поля:
+- id : bigint, PK
+- user_id : integer, FK -> auth_user.id, UNIQUE
+- avatar : varchar / path to file (FileField), NULL
+- phone : varchar(32), NOT NULL, default ''
+- telegram_url : varchar / URL, NOT NULL, default ''
+
+Связи:
+- auth_user (1) -> courses_profile (1)
+
+
+2.2. courses_course
+Назначение: курс.
+
+Поля:
+- id : bigint, PK
+- title : varchar(255), NOT NULL
+- slug : varchar (SlugField), UNIQUE, NOT NULL
+- description : text, NOT NULL
+- promo_image : varchar / path to file, NULL
+- sale_page_description : text, NOT NULL
+- sale_image_1 : varchar / path to file, NULL
+- sale_image_2 : varchar / path to file, NULL
+- sale_image_3 : varchar / path to file, NULL
+- price : numeric(10,2), NOT NULL
+- level : varchar(20), NOT NULL (beginner/middle/advanced)
+- duration_weeks : smallint, NOT NULL
+- status : varchar(20), NOT NULL (open/coming_soon/archived)
+- created_at : timestamp, NOT NULL
+
+Связи:
+- 1 : M с `courses_module`
+- 1 : M с `courses_courselaunch`
+- 1 : M с `courses_enrollment`
+- 1 : M с `courses_curatorgroup`
+
+
+2.3. courses_module
+Назначение: модуль внутри курса.
+
+Поля:
+- id : bigint, PK
+- course_id : bigint, FK -> courses_course.id
+- title : varchar(255), NOT NULL
+- description : text, NOT NULL
+- order : smallint, NOT NULL
+
+Связи:
+- courses_course (1) -> courses_module (M)
+- 1 : M с `courses_lesson`
+
+
+2.4. courses_lesson
+Назначение: урок внутри модуля.
+
+Поля:
+- id : bigint, PK
+- module_id : bigint, FK -> courses_module.id
+- title : varchar(255), NOT NULL
+- content : text, NOT NULL
+- order : smallint, NOT NULL
+- lesson_type : varchar(20), NOT NULL (lecture/homework/lab)
+- created_at : timestamp, NOT NULL
+
+Связи:
+- courses_module (1) -> courses_lesson (M)
+- 1 : M с `courses_lessonattachment`
+- 1 : M с `courses_lessonprogress`
+- 1 : M с `learning_homeworksubmission`
+- 1 : M с `learning_lessonnote`
+
+
+2.5. courses_lessonattachment
+Назначение: вложения (файлы) к уроку.
+
+Поля:
+- id : bigint, PK
+- lesson_id : bigint, FK -> courses_lesson.id
+- file : varchar / path to file (FileField), NOT NULL
+- title : varchar(255), NOT NULL
+- created_at : timestamp, NOT NULL
+
+Связи:
+- courses_lesson (1) -> courses_lessonattachment (M)
+
+
+2.6. courses_courselaunch
+Назначение: запуск курса (дата старта группы).
+
+Поля:
+- id : bigint, PK
+- course_id : bigint, FK -> courses_course.id
+- title : varchar(255), NOT NULL
+- starts_at : date, NOT NULL
+- is_active : boolean, NOT NULL
+- created_at : timestamp, NOT NULL
+
+Связи:
+- courses_course (1) -> courses_courselaunch (M)
+- 1 : M с `courses_enrollment` (как selected_launch, nullable)
+- 1 : M с `courses_curatorgroup`
+
+
+2.7. courses_enrollment
+Назначение: запись пользователя на курс (покупка/доступ к курсу).
+
+Поля:
+- id : bigint, PK
+- user_id : integer, FK -> auth_user.id
+- course_id : bigint, FK -> courses_course.id
+- selected_launch_id : bigint, FK -> courses_courselaunch.id, NULL
+- price_paid : numeric(10,2), NOT NULL
+- created_at : timestamp, NOT NULL
+
+Ограничения:
+- UNIQUE (user_id, course_id)
+
+Связи:
+- auth_user (1) -> courses_enrollment (M)
+- courses_course (1) -> courses_enrollment (M)
+- courses_courselaunch (1) -> courses_enrollment (M, через selected_launch_id)
+
+
+2.8. courses_curatorgroup
+Назначение: учебная группа куратора для конкретного курса и запуска.
+
+Поля:
+- id : bigint, PK
+- curator_id : integer, FK -> auth_user.id
+- course_id : bigint, FK -> courses_course.id
+- launch_id : bigint, FK -> courses_courselaunch.id
+- title : varchar(255), NOT NULL
+- created_at : timestamp, NOT NULL
+
+Связи:
+- auth_user (1) -> courses_curatorgroup (M) [как куратор]
+- courses_course (1) -> courses_curatorgroup (M)
+- courses_courselaunch (1) -> courses_curatorgroup (M)
+- 1 : M с `courses_curatorgroupmember`
+- 1 : M с `courses_curatorgroupmessage`
+
+
+2.9. courses_curatorgroupmember
+Назначение: участники группы куратора (студенты).
+
+Поля:
+- id : bigint, PK
+- group_id : bigint, FK -> courses_curatorgroup.id
+- student_id : integer, FK -> auth_user.id
+- added_at : timestamp, NOT NULL
+
+Ограничения:
+- UNIQUE (group_id, student_id)
+
+Связи:
+- courses_curatorgroup (1) -> courses_curatorgroupmember (M)
+- auth_user (1) -> courses_curatorgroupmember (M) [как студент]
+
+
+2.10. courses_curatorgroupmessage
+Назначение: сообщения куратора в инфо-чат группы.
+
+Поля:
+- id : bigint, PK
+- group_id : bigint, FK -> courses_curatorgroup.id
+- author_id : integer, FK -> auth_user.id
+- text : text, NOT NULL
+- created_at : timestamp, NOT NULL
+
+Связи:
+- courses_curatorgroup (1) -> courses_curatorgroupmessage (M)
+- auth_user (1) -> courses_curatorgroupmessage (M) [автор сообщения]
+- 1 : M с `courses_curatorgroupmessageread`
+
+
+2.11. courses_curatorgroupmessageread
+Назначение: отметка о прочтении сообщения инфо-чата пользователем.
+
+Поля:
+- id : bigint, PK
+- message_id : bigint, FK -> courses_curatorgroupmessage.id
+- user_id : integer, FK -> auth_user.id
+- read_at : timestamp, NOT NULL
+
+Ограничения:
+- UNIQUE (message_id, user_id)
+
+Связи:
+- courses_curatorgroupmessage (1) -> courses_curatorgroupmessageread (M)
+- auth_user (1) -> courses_curatorgroupmessageread (M)
+
+
+2.12. courses_lessonprogress
+Назначение: прогресс прохождения уроков пользователем.
+
+Поля:
+- id : bigint, PK
+- user_id : integer, FK -> auth_user.id
+- lesson_id : bigint, FK -> courses_lesson.id
+- completed_at : timestamp, NOT NULL
+
+Ограничения:
+- UNIQUE (user_id, lesson_id)
+
+Связи:
+- auth_user (1) -> courses_lessonprogress (M)
+- courses_lesson (1) -> courses_lessonprogress (M)
+
+
+==================================================
+3. LEARNING APP (домашние задания, чат ревью, заметки)
+==================================================
+
+3.1. learning_homeworksubmission
+Назначение: сдача домашнего задания студентом по уроку типа homework.
+
+Поля:
+- id : bigint, PK
+- student_id : integer, FK -> auth_user.id
+- lesson_id : bigint, FK -> courses_lesson.id
+- reviewer_id : integer, FK -> auth_user.id, NULL
+- submission_url : varchar / URL, NOT NULL, default ''
+- status : varchar(24), NOT NULL
+  Допустимые значения:
+  - draft
+  - submitted
+  - in_review
+  - changes_requested
+  - approved
+  - canceled
+- reviewer_comment : text, NOT NULL, default ''
+- submitted_at : timestamp, NULL
+- review_started_at : timestamp, NULL
+- reviewed_at : timestamp, NULL
+- canceled_at : timestamp, NULL
+- created_at : timestamp, NOT NULL
+- updated_at : timestamp, NOT NULL
+
+Ограничения:
+- UNIQUE (student_id, lesson_id)
+
+Связи:
+- auth_user (1) -> learning_homeworksubmission (M) [как студент]
+- auth_user (1) -> learning_homeworksubmission (M) [как ревьюер, nullable FK]
+- courses_lesson (1) -> learning_homeworksubmission (M)
+- 1 : M с `learning_homeworkchatmessage`
+
+
+3.2. learning_homeworkchatmessage
+Назначение: сообщения в чате по конкретной домашней работе (студент ↔ ревьюер).
+
+Поля:
+- id : bigint, PK
+- submission_id : bigint, FK -> learning_homeworksubmission.id
+- sender_id : integer, FK -> auth_user.id
+- text : text, NOT NULL
+- created_at : timestamp, NOT NULL
+
+Связи:
+- learning_homeworksubmission (1) -> learning_homeworkchatmessage (M)
+- auth_user (1) -> learning_homeworkchatmessage (M)
+
+
+3.3. learning_lessonnote
+Назначение: личные заметки пользователя по урокам.
+
+Поля:
+- id : bigint, PK
+- user_id : integer, FK -> auth_user.id
+- lesson_id : bigint, FK -> courses_lesson.id
+- text : text, NOT NULL
+- context : text, NOT NULL, default ''
+- created_at : timestamp, NOT NULL
+
+Связи:
+- auth_user (1) -> learning_lessonnote (M)
+- courses_lesson (1) -> learning_lessonnote (M)
+
+
+==================================================
+4. СВОДКА СВЯЗЕЙ (коротко)
+==================================================
+
+Структура курса:
+- courses_course -> courses_module -> courses_lesson -> courses_lessonattachment
+
+Запуски и покупки:
+- courses_course -> courses_courselaunch
+- auth_user + courses_course -> courses_enrollment
+- courses_enrollment.selected_launch_id -> courses_courselaunch
+
+Кураторская модель:
+- auth_user (curator) -> courses_curatorgroup
+- courses_curatorgroup -> courses_curatorgroupmember -> auth_user (student)
+- courses_curatorgroup -> courses_curatorgroupmessage -> courses_curatorgroupmessageread
+
+Прогресс обучения:
+- auth_user + courses_lesson -> courses_lessonprogress
+
+Домашние задания:
+- auth_user (student) + courses_lesson -> learning_homeworksubmission
+- auth_user (reviewer) -> learning_homeworksubmission.reviewer_id
+- learning_homeworksubmission -> learning_homeworkchatmessage
+
+Заметки:
+- auth_user + courses_lesson -> learning_lessonnote
+
+Роли:
+- auth_user <-> auth_group через auth_user_groups
+- Используемые группы ролей в приложении: reviewer, curator
+- Администраторский доступ также определяется полями auth_user.is_staff / is_superuser
+
+
+==================================================
+5. ВАЖНЫЕ УНИКАЛЬНОСТИ И БИЗНЕС-ОГРАНИЧЕНИЯ
+==================================================
+
+Уникальности:
+- courses_course.slug UNIQUE
+- courses_profile.user_id UNIQUE (один профиль на пользователя)
+- courses_enrollment (user_id, course_id) UNIQUE
+- courses_curatorgroupmember (group_id, student_id) UNIQUE
+- courses_curatorgroupmessageread (message_id, user_id) UNIQUE
+- courses_lessonprogress (user_id, lesson_id) UNIQUE
+- learning_homeworksubmission (student_id, lesson_id) UNIQUE
+- auth_group.name UNIQUE
+- auth_user.username UNIQUE
+- auth_user_groups (user_id, group_id) UNIQUE
+
+Логические ограничения, реализуемые на уровне приложения:
+- архивные курсы не показываются в пользовательском каталоге;
+- уроки блокируются до даты выбранного запуска курса;
+- домашнее задание можно отменить только до начала проверки ревьюером;
+- студент в инфо-чате группы читает сообщения, но не отправляет их;
+- статус домашнего задания изменяется по допустимому сценарию проверки.
+
+Конец файла.

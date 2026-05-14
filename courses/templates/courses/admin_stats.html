@@ -33,6 +33,8 @@
         <h1>Статистика платформы</h1>
         <div style="display:flex;gap:8px;align-items:center;">
             <a class="pill" href="{% url 'admin-courses' %}">К курсам</a>
+            <a class="pill" href="{% url 'admin-support' %}">Поддержка</a>
+            <a class="pill" href="{% url 'admin-learning-analytics' %}">Анализ образовательных результатов</a>
             {% if request.user.is_superuser %}
                 <a class="pill" href="{% url 'admin-users' %}">Пользователи и роли</a>
             {% endif %}
@@ -93,5 +95,6 @@
             </tbody>
         </table>
     </div>
+    {% include "courses/theme_toggle.html" %}
 </body>
 </html>

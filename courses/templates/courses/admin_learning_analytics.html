@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ru">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ · Анализ образовательных результатов</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:#090a0f;
+            --card:#11131c;
+            --card-2:#151925;
+            --text:#f5f7fb;
+            --muted:#9aa3b8;
+            --border:rgba(255,255,255,.1);
+            --cyan:#8cf0ff;
+            --green:#6cffb4;
+            --yellow:#f7ce68;
+            --red:#ff7d8b;
+            --violet:#c4a7ff;
+        }
+        *{box-sizing:border-box;}
+        body{
+            margin:0;
+            font-family:'Manrope',system-ui,sans-serif;
+            color:var(--text);
+            min-height:100vh;
+            padding:28px;
+            background:
+                radial-gradient(circle at 12% 12%, rgba(140,240,255,.12), transparent 30%),
+                radial-gradient(circle at 86% 6%, rgba(247,206,104,.11), transparent 28%),
+                linear-gradient(145deg,#090a0f,#101522 58%,#090a0f);
+        }
+        a{color:inherit;text-decoration:none;}
+        .top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px;}
+        h1{margin:0;font-size:clamp(28px,3vw,42px);line-height:1.08;letter-spacing:0;}
+        h2,h3{margin:0;letter-spacing:0;}
+        .muted{color:var(--muted);}
+        .nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+        .pill{
+            display:inline-flex;
+            align-items:center;
+            gap:7px;
+            padding:8px 11px;
+            border-radius:12px;
+            border:1px solid var(--border);
+            background:rgba(255,255,255,.045);
+            color:var(--muted);
+            font-size:13px;
+            font-weight:700;
+        }
+        .pill.active{background:linear-gradient(135deg,var(--cyan),var(--yellow));color:#071013;border-color:transparent;}
+        .hero{
+            border:1px solid var(--border);
+            border-radius:24px;
+            padding:24px;
+            margin-bottom:18px;
+            background:
+                radial-gradient(circle at 16% 20%, rgba(140,240,255,.16), transparent 28%),
+                radial-gradient(circle at 90% 80%, rgba(108,255,180,.12), transparent 28%),
+                rgba(255,255,255,.045);
+            box-shadow:0 24px 72px rgba(0,0,0,.38);
+            display:grid;
+            grid-template-columns:1fr minmax(280px,.42fr);
+            gap:18px;
+            align-items:stretch;
+        }
+        .summary-grid{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));gap:12px;margin-top:18px;}
+        .summary-card,.card{
+            border:1px solid var(--border);
+            border-radius:18px;
+            background:rgba(255,255,255,.045);
+            box-shadow:0 18px 50px rgba(0,0,0,.28);
+        }
+        .summary-card{padding:16px;display:grid;gap:8px;}
+        .label{font-size:13px;color:var(--muted);}
+        .value{font-size:30px;font-weight:800;line-height:1;}
+        .hero-side{
+            border:1px solid var(--border);
+            border-radius:20px;
+            padding:18px;
+            background:rgba(5,6,12,.36);
+            display:grid;
+            gap:14px;
+            align-content:center;
+        }
+        .ring{
+            --p:0;
+            width:176px;
+            height:176px;
+            border-radius:50%;
+            margin:0 auto;
+            display:grid;
+            place-items:center;
+            background:conic-gradient(var(--green) calc(var(--p) * 1%), rgba(255,255,255,.08) 0);
+            position:relative;
+        }
+        .ring::after{
+            content:"";
+            position:absolute;
+            inset:16px;
+            border-radius:50%;
+            background:#101522;
+            border:1px solid var(--border);
+        }
+        .ring strong{position:relative;z-index:1;font-size:34px;}
+        .layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(320px,.8fr);gap:18px;align-items:start;}
+        .card{padding:18px;}
+        .course-grid{display:grid;gap:14px;}
+        .course-card{
+            border:1px solid var(--border);
+            border-radius:20px;
+            padding:18px;
+            background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));
+            display:grid;
+            gap:14px;
+        }
+        .course-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;}
+        .mini-grid{display:grid;grid-template-columns:repeat(4,minmax(110px,1fr));gap:10px;}
+        .mini{
+            border:1px solid var(--border);
+            border-radius:14px;
+            padding:12px;
+            background:rgba(0,0,0,.14);
+        }
+        .mini strong{display:block;font-size:20px;margin-bottom:4px;}
+        .bars{display:grid;gap:11px;}
+        .bar-row{display:grid;gap:6px;}
+        .bar-label{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:13px;}
+        .bar{
+            height:11px;
+            border-radius:999px;
+            background:rgba(255,255,255,.08);
+            overflow:hidden;
+            border:1px solid rgba(255,255,255,.07);
+        }
+        .bar span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--cyan),var(--green));}
+        .bar.yellow span{background:linear-gradient(90deg,var(--yellow),var(--cyan));}
+        .bar.red span{background:linear-gradient(90deg,var(--red),var(--yellow));}
+        .score{
+            min-width:86px;
+            height:86px;
+            border-radius:50%;
+            display:grid;
+            place-items:center;
+            border:1px solid var(--border);
+            background:conic-gradient(var(--cyan) var(--deg), rgba(255,255,255,.08) 0);
+            position:relative;
+        }
+        .score::after{content:"";position:absolute;inset:9px;border-radius:50%;background:#11131c;border:1px solid var(--border);}
+        .score strong{position:relative;z-index:1;}
+        table{width:100%;border-collapse:collapse;color:var(--text);}
+        th,td{padding:11px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;}
+        th{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;}
+        .rank-list{display:grid;gap:10px;}
+        .rank-item{
+            display:grid;
+            grid-template-columns:36px 1fr auto;
+            gap:10px;
+            align-items:center;
+            border:1px solid var(--border);
+            border-radius:14px;
+            padding:11px;
+            background:rgba(255,255,255,.04);
+        }
+        .rank-num{
+            width:36px;height:36px;border-radius:12px;display:grid;place-items:center;
+            background:linear-gradient(135deg,var(--cyan),var(--violet));color:#071013;font-weight:800;
+        }
+        @media(max-width:1050px){
+            .hero,.layout{grid-template-columns:1fr;}
+            .summary-grid,.mini-grid{grid-template-columns:repeat(2,minmax(130px,1fr));}
+        }
+        @media(max-width:720px){
+            body{padding:18px;}
+            .summary-grid,.mini-grid{grid-template-columns:1fr;}
+            table,thead,tbody,tr,td,th{display:block;}
+            thead{display:none;}
+            tr{border-bottom:1px solid var(--border);padding:10px 0;}
+            td{border-bottom:0;padding:6px 0;}
+        }
+    </style>
+</head>
+<body>
+    <div class="top">
+        <div>
+            <h1>Анализ образовательных результатов</h1>
+            <p class="muted" style="margin:8px 0 0;">Прогресс, домашние задания, неактивность и риск отставания по курсам обучения.</p>
+        </div>
+        <div class="nav">
+            <a class="pill" href="{% url 'admin-courses' %}">К курсам</a>
+            <a class="pill" href="{% url 'admin-stats' %}">Статистика</a>
+            <a class="pill active" href="{% url 'admin-learning-analytics' %}">Результаты</a>
+            <a class="pill" href="{% url 'admin-support' %}">Поддержка</a>
+            <a class="pill" href="{% url 'logout' %}">Выйти</a>
+        </div>
+    </div>
+
+    <section class="hero">
+        <div>
+            <span class="pill active">Сводка платформы</span>
+            <div class="summary-grid">
+                <div class="summary-card"><div class="label">Курсов в анализе</div><div class="value">{{ overview.courses_count }}</div></div>
+                <div class="summary-card"><div class="label">Студентов</div><div class="value">{{ overview.students }}</div></div>
+                <div class="summary-card"><div class="label">Неактивны 7+ дней</div><div class="value">{{ overview.inactive_students }}</div></div>
+                <div class="summary-card"><div class="label">Прогресс уроков</div><div class="value">{{ overview.progress_pct }}%</div></div>
+                <div class="summary-card"><div class="label">ДЗ отправлено</div><div class="value">{{ overview.homework_submit_pct }}%</div></div>
+                <div class="summary-card"><div class="label">ДЗ принято</div><div class="value">{{ overview.homework_approve_pct }}%</div></div>
+            </div>
+        </div>
+        <aside class="hero-side">
+            <div class="ring" style="--p:{{ overview.progress_pct }};">
+                <strong>{{ overview.progress_pct }}%</strong>
+            </div>
+            <div style="text-align:center;">
+                <h3>Средний учебный прогресс</h3>
+                <p class="muted" style="margin:6px 0 0;">Доля пройденных уроков от всех доступных уроков по активным курсам.</p>
+            </div>
+        </aside>
+    </section>
+
+    <div class="layout">
+        <main class="course-grid">
+            {% for item in course_cards %}
+                <article class="course-card">
+                    <div class="course-head">
+                        <div>
+                            <h2>{{ item.course.title }}</h2>
+                            <p class="muted" style="margin:6px 0 0;">{{ item.student_count }} студентов · {{ item.lesson_count }} уроков · {{ item.homework_count }} ДЗ</p>
+                        </div>
+                        <div class="score" style="--deg:{{ item.engagement_score }}%;">
+                            <strong>{{ item.engagement_score }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="mini-grid">
+                        <div class="mini"><strong>{{ item.completed_lessons }}/{{ item.possible_lessons }}</strong><span class="label">пройдено уроков</span></div>
+                        <div class="mini"><strong>{{ item.submitted_homeworks }}/{{ item.expected_homeworks }}</strong><span class="label">ДЗ отправлено</span></div>
+                        <div class="mini"><strong>{{ item.approved_homeworks }}</strong><span class="label">ДЗ принято</span></div>
+                        <div class="mini"><strong>{{ item.avg_inactive_days }}</strong><span class="label">средняя неактивность, дни</span></div>
+                    </div>
+
+                    <div class="bars">
+                        <div class="bar-row">
+                            <div class="bar-label"><span>Прогресс уроков</span><strong>{{ item.progress_pct }}%</strong></div>
+                            <div class="bar"><span style="width:{{ item.progress_pct }}%;"></span></div>
+                        </div>
+                        <div class="bar-row">
+                            <div class="bar-label"><span>Сданные домашние задания</span><strong>{{ item.homework_submit_pct }}%</strong></div>
+                            <div class="bar yellow"><span style="width:{{ item.homework_submit_pct }}%;"></span></div>
+                        </div>
+                        <div class="bar-row">
+                            <div class="bar-label"><span>Принятые домашние задания</span><strong>{{ item.homework_approve_pct }}%</strong></div>
+                            <div class="bar"><span style="width:{{ item.homework_approve_pct }}%;"></span></div>
+                        </div>
+                        <div class="bar-row">
+                            <div class="bar-label"><span>Студенты без активности 7+ дней</span><strong>{{ item.inactive_students }}</strong></div>
+                            <div class="bar red"><span style="width:{{ item.inactive_pct }}%;"></span></div>
+                        </div>
+                    </div>
+
+                    <div class="nav">
+                        <span class="pill">На проверке: {{ item.in_review_homeworks }}</span>
+                        <span class="pill">Нужны правки: {{ item.changes_homeworks }}</span>
+                        <span class="pill">Риск отставания: {{ item.risk_count }}</span>
+                        <a class="pill active" href="{% url 'admin-course-edit' item.course.slug %}">Открыть курс</a>
+                    </div>
+                </article>
+            {% empty %}
+                <div class="card"><p class="muted">Пока нет активных курсов для анализа.</p></div>
+            {% endfor %}
+        </main>
+
+        <aside style="display:grid;gap:18px;">
+            <section class="card">
+                <h2 style="margin-bottom:12px;">Лучшие курсы по вовлеченности</h2>
+                <div class="rank-list">
+                    {% for item in top_courses %}
+                        <div class="rank-item">
+                            <div class="rank-num">{{ forloop.counter }}</div>
+                            <div>
+                                <strong>{{ item.course.title }}</strong>
+                                <div class="muted">{{ item.progress_pct }}% прогресс · {{ item.homework_approve_pct }}% ДЗ принято</div>
+                            </div>
+                            <strong>{{ item.engagement_score }}</strong>
+                        </div>
+                    {% empty %}
+                        <p class="muted">Данных пока нет.</p>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="card">
+                <h2 style="margin-bottom:12px;">Зона внимания</h2>
+                <table>
+                    <thead>
+                        <tr><th>Студент</th><th>Курс</th><th>Задержка</th><th>Прогресс</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for item in risk_students %}
+                            <tr>
+                                <td>{{ item.user.get_full_name|default:item.user.username }}</td>
+                                <td class="muted">{{ item.course.title }}</td>
+                                <td>{{ item.inactive_days }} дн.</td>
+                                <td>{{ item.progress_pct }}%</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="4" class="muted">Критичных задержек сейчас нет.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+        </aside>
+    </div>
+    {% include "courses/theme_toggle.html" %}
+</body>
+</html>

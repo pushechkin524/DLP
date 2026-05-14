@@ -1,0 +1,178 @@
+<style>
+    :root {
+        color-scheme: light;
+    }
+
+    html[data-theme="light"] {
+        --bg: #f4f7fb !important;
+        --bg-2: #e9eef7 !important;
+        --card: #ffffff !important;
+        --card-strong: #f6f8fc !important;
+        --text: #141820 !important;
+        --muted: #5f6b7a !important;
+        --border: rgba(21, 27, 38, 0.14) !important;
+        --accent: #0969da !important;
+        --accent-2: #d97706 !important;
+        --accent-3: #059669 !important;
+        color-scheme: light;
+    }
+
+    html[data-theme="dark"] {
+        color-scheme: dark;
+    }
+
+    html[data-theme="light"] body {
+        background:
+            radial-gradient(circle at 14% 18%, rgba(9,105,218,0.10), transparent 28%),
+            radial-gradient(circle at 72% 8%, rgba(217,119,6,0.08), transparent 26%),
+            linear-gradient(145deg, #f4f7fb, #e9eef7 55%, #f8fafc) !important;
+        color: var(--text) !important;
+    }
+
+    html[data-theme="light"] body::before,
+    html[data-theme="light"] body::after {
+        opacity: 0.25 !important;
+    }
+
+    html[data-theme="light"] header,
+    html[data-theme="light"] aside,
+    html[data-theme="light"] .sidebar,
+    html[data-theme="light"] .chat-panel,
+    html[data-theme="light"] .direct-chat-panel {
+        background: rgba(255,255,255,0.92) !important;
+        color: var(--text) !important;
+        border-color: var(--border) !important;
+    }
+
+    html[data-theme="light"] .card,
+    html[data-theme="light"] .course-card,
+    html[data-theme="light"] .module,
+    html[data-theme="light"] .panel,
+    html[data-theme="light"] .hero,
+    html[data-theme="light"] .hero-side,
+    html[data-theme="light"] .summary-card,
+    html[data-theme="light"] .course-card,
+    html[data-theme="light"] .launch-item,
+    html[data-theme="light"] .feature,
+    html[data-theme="light"] .metric,
+    html[data-theme="light"] .auth-card,
+    html[data-theme="light"] .support-dialog,
+    html[data-theme="light"] .support-info,
+    html[data-theme="light"] .support-chat,
+    html[data-theme="light"] .contact-card,
+    html[data-theme="light"] .img-card,
+    html[data-theme="light"] .lesson-link,
+    html[data-theme="light"] .item,
+    html[data-theme="light"] .mini,
+    html[data-theme="light"] .rank-item,
+    html[data-theme="light"] .bubble,
+    html[data-theme="light"] .msg,
+    html[data-theme="light"] .chat-item,
+    html[data-theme="light"] .final-cta,
+    html[data-theme="light"] .visual-panel {
+        background: rgba(255,255,255,0.86) !important;
+        color: var(--text) !important;
+        border-color: var(--border) !important;
+        box-shadow: 0 14px 40px rgba(15,23,42,0.08) !important;
+    }
+
+    html[data-theme="light"] input,
+    html[data-theme="light"] textarea,
+    html[data-theme="light"] select {
+        background: #ffffff !important;
+        color: var(--text) !important;
+        border-color: rgba(21,27,38,0.18) !important;
+    }
+
+    html[data-theme="light"] .pill,
+    html[data-theme="light"] .tab,
+    html[data-theme="light"] .btn,
+    html[data-theme="light"] .btn-link,
+    html[data-theme="light"] .ghost-btn {
+        background: rgba(255,255,255,0.76) !important;
+        color: var(--muted) !important;
+        border-color: var(--border) !important;
+    }
+
+    html[data-theme="light"] .primary-btn,
+    html[data-theme="light"] .nav-cta,
+    html[data-theme="light"] .btn.primary,
+    html[data-theme="light"] button[type="submit"] {
+        background: linear-gradient(135deg, #0969da, #f59e0b) !important;
+        color: #ffffff !important;
+        border-color: transparent !important;
+    }
+
+    html[data-theme="light"] .muted,
+    html[data-theme="light"] .label,
+    html[data-theme="light"] .tagline,
+    html[data-theme="light"] .lead,
+    html[data-theme="light"] p,
+    html[data-theme="light"] small {
+        color: var(--muted) !important;
+    }
+
+    html[data-theme="light"] table,
+    html[data-theme="light"] th,
+    html[data-theme="light"] td,
+    html[data-theme="light"] a,
+    html[data-theme="light"] h1,
+    html[data-theme="light"] h2,
+    html[data-theme="light"] h3,
+    html[data-theme="light"] strong {
+        color: var(--text) !important;
+    }
+
+    .theme-toggle {
+        position: fixed;
+        left: 16px;
+        bottom: 16px;
+        z-index: 1000;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        padding: 0;
+        border-radius: 50%;
+        border: 1px solid var(--border, rgba(255,255,255,.14));
+        background: rgba(255,255,255,.78);
+        color: #141820;
+        font: 700 18px 'Manrope', system-ui, sans-serif;
+        line-height: 1;
+        cursor: pointer;
+        box-shadow: 0 10px 26px rgba(15,23,42,.14);
+        backdrop-filter: blur(14px);
+    }
+
+    .theme-toggle:hover {
+        transform: translateY(-1px);
+    }
+
+    html[data-theme="dark"] .theme-toggle {
+        background: rgba(17,17,21,.82);
+        color: #f5f5f7;
+    }
+</style>
+<button class="theme-toggle" type="button" data-theme-toggle aria-label="Сменить тему" title="Сменить тему">☀</button>
+<script>
+    (function () {
+        const root = document.documentElement;
+        const savedTheme = localStorage.getItem('dlp-theme') || 'light';
+        const button = document.querySelector('[data-theme-toggle]');
+
+        function applyTheme(theme) {
+            root.dataset.theme = theme;
+            localStorage.setItem('dlp-theme', theme);
+            if (button) {
+                button.textContent = theme === 'light' ? '☀' : '☾';
+                button.title = theme === 'light' ? 'Светлая тема' : 'Темная тема';
+            }
+        }
+
+        applyTheme(savedTheme);
+        button?.addEventListener('click', function () {
+            applyTheme(root.dataset.theme === 'light' ? 'dark' : 'light');
+        });
+    })();
+</script>

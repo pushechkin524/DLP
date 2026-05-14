@@ -81,6 +81,93 @@
         }
         input:focus, select:focus { border-color: #8cf0ff; }
         .row { display: grid; gap: 10px; grid-template-columns: repeat(2, 1fr); }
+        .yookassa-box {
+            border: 1px solid rgba(140,240,255,0.28);
+            border-radius: 14px;
+            background:
+                linear-gradient(135deg, rgba(140,240,255,0.1), rgba(247,206,104,0.05)),
+                #0b0f1c;
+            padding: 16px;
+            display: grid;
+            gap: 12px;
+        }
+        .yookassa-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: center;
+        }
+        .yookassa-logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+        }
+        .yookassa-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            background: #8cf0ff;
+            color: #05060c;
+            font-weight: 900;
+        }
+        .test-badge {
+            padding: 6px 9px;
+            border-radius: 999px;
+            border: 1px solid rgba(255,255,255,0.16);
+            color: #f7ce68;
+            font-size: 12px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .pay-line {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+        .pay-line strong {
+            color: var(--text);
+        }
+        .mock-methods {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .mock-method {
+            min-height: 48px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: rgba(255,255,255,0.04);
+            display: grid;
+            place-items: center;
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+            padding: 8px;
+        }
+        .widget-wrap {
+            border: 1px solid rgba(140,240,255,0.28);
+            border-radius: 14px;
+            background: #fff;
+            color: #05060c;
+            padding: 12px;
+            min-height: 360px;
+        }
+        .widget-error {
+            display: none;
+            border: 1px solid rgba(255,125,139,0.45);
+            border-radius: 12px;
+            background: rgba(255,125,139,0.1);
+            color: #ffb3b7;
+            padding: 12px;
+            line-height: 1.5;
+        }
         .primary-btn {
             border: none;
             border-radius: 12px;
@@ -103,6 +190,7 @@
         @media (max-width: 840px) {
             .card { grid-template-columns: 1fr; }
             .row { grid-template-columns: 1fr; }
+            .mock-methods { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -115,54 +203,163 @@
             <div class="pill">Уровень: {{ course.get_level_display }}</div>
             <div class="pill">Длительность: {{ course.duration_weeks }} недель</div>
             <div class="price">{{ course.price|floatformat:0 }} ₽</div>
-            <p class="muted">После оплаты курс автоматически откроется в личном кабинете. Квитанцию отправим на почту.</p>
+            <p class="muted">После оплаты через ЮKassa курс автоматически откроется в личном кабинете. Статус платежа проверяется на сервере.</p>
         </div>
         <div>
+            {% if messages %}
+                <div style="display:grid;gap:8px;margin-bottom:12px;">
+                    {% for message in messages %}
+                        {% if forloop.last %}
+                            <div class="pill" style="width:100%;justify-content:center;">{{ message }}</div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+
             <form method="post">
                 {% csrf_token %}
                 <div>
                     <label>Когда начнется курс</label>
-                    <select name="launch_id" required>
-                        <option value="" selected disabled>Выберите запуск</option>
+                    <select name="launch_id" required {% if payment %}disabled{% endif %}>
+                        <option value="" {% if not selected_launch %}selected{% endif %} disabled>Выберите запуск</option>
                         {% for launch in launches %}
-                            <option value="{{ launch.id }}">{{ launch.starts_at|date:"d.m.Y" }}{% if launch.title %} · {{ launch.title }}{% endif %}</option>
+                            <option value="{{ launch.id }}" {% if selected_launch and selected_launch.id == launch.id %}selected{% endif %}>{{ launch.starts_at|date:"d.m.Y" }}{% if launch.title %} · {{ launch.title }}{% endif %}</option>
                         {% empty %}
                             <option value="" disabled>Нет доступных запусков</option>
                         {% endfor %}
                     </select>
                 </div>
-                <div>
-                    <label>Имя и фамилия</label>
-                    <input type="text" placeholder="Иван Иванов">
-                </div>
-                <div>
-                    <label>Email</label>
-                    <input type="email" placeholder="you@example.com">
-                </div>
-                <div class="row">
-                    <div>
-                        <label>Номер карты</label>
-                        <input type="text" inputmode="numeric" placeholder="4242 4242 4242 4242">
+
+                {% if payment %}
+                    <div class="yookassa-box" aria-label="Оплата через ЮKassa">
+                        <div class="yookassa-head">
+                            <div class="yookassa-logo">
+                                <span class="yookassa-mark">Ю</span>
+                                <span>ЮKassa</span>
+                            </div>
+                            <span class="test-badge">{% if is_yookassa_stub %}тестовая заглушка{% else %}платежный модуль{% endif %}</span>
+                        </div>
+                        <div class="pay-line">
+                            <span>Магазин</span>
+                            <strong>DLP Courses</strong>
+                        </div>
+                        <div class="pay-line">
+                            <span>Назначение</span>
+                            <strong>{{ course.title }}</strong>
+                        </div>
+                        <div class="pay-line">
+                            <span>К оплате</span>
+                            <strong>{{ course.price|floatformat:0 }} ₽</strong>
+                        </div>
+                        <p class="muted" style="margin:0;">
+                            {% if is_yookassa_stub %}
+                                Это тестовый вариант оплаты. Деньги не списываются, внешний сервис не вызывается.
+                            {% else %}
+                                Ниже загружается официальный модуль ЮKassa. После оплаты вы вернетесь на сайт, а доступ к курсу откроется после подтверждения платежа.
+                            {% endif %}
+                        </p>
                     </div>
-                    <div>
-                        <label>Срок (MM/YY)</label>
-                        <input type="text" inputmode="numeric" placeholder="12/28">
+
+                    {% if is_yookassa_stub %}
+                        <div class="widget-wrap" style="background:#f7f9fc;display:grid;gap:12px;align-content:start;">
+                            <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;">
+                                <strong>ЮKassa · тестовый платеж</strong>
+                                <span style="color:#6b7280;">{{ payment.yookassa_payment_id }}</span>
+                            </div>
+                            <div style="border:1px solid #dde3ee;border-radius:12px;padding:12px;display:grid;gap:8px;">
+                                <div style="display:flex;justify-content:space-between;gap:10px;">
+                                    <span>Статус</span>
+                                    <strong>{% if receipt_ready %}Оплачено{% else %}Ожидает подтверждения{% endif %}</strong>
+                                </div>
+                                <div style="display:flex;justify-content:space-between;gap:10px;">
+                                    <span>Способ оплаты</span>
+                                    <strong>Тестовая карта</strong>
+                                </div>
+                                <div style="display:flex;justify-content:space-between;gap:10px;">
+                                    <span>Сумма</span>
+                                    <strong>{{ course.price|floatformat:0 }} ₽</strong>
+                                </div>
+                            </div>
+                            {% if receipt_ready %}
+                                <a
+                                    class="primary-btn"
+                                    style="display:block;text-align:center;text-decoration:none;"
+                                    href="{% url 'course-payment-receipt' payment.id %}"
+                                >Скачать чек ЮKassa PDF</a>
+                                <a
+                                    class="primary-btn"
+                                    style="display:block;text-align:center;text-decoration:none;background:#111827;color:#fff;box-shadow:none;"
+                                    href="{% url 'course-detail' course.slug %}"
+                                >Перейти к курсу</a>
+                                <p style="margin:0;color:#6b7280;line-height:1.5;">Чек сформирован в тестовом режиме. Реальная фискализация не выполнялась.</p>
+                            {% else %}
+                                <button
+                                    class="primary-btn"
+                                    type="submit"
+                                    formaction="{% url 'course-payment-stub-confirm' payment.id %}"
+                                    formmethod="post"
+                                >Подтвердить тестовую оплату</button>
+                                <p style="margin:0;color:#6b7280;line-height:1.5;">Нажатие имитирует успешный ответ ЮKassa и откроет курс в личном кабинете.</p>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <div id="payment-form" class="widget-wrap"></div>
+                        <div id="payment-error" class="widget-error"></div>
+                    {% endif %}
+                    {% if not receipt_ready %}
+                        <a class="primary-btn" style="display:block;text-align:center;text-decoration:none;" href="{% url 'course-buy' course.slug %}">Выбрать другой запуск</a>
+                    {% endif %}
+                {% else %}
+                    <div class="yookassa-box" aria-label="Оплата через ЮKassa">
+                        <div class="yookassa-head">
+                            <div class="yookassa-logo">
+                                <span class="yookassa-mark">Ю</span>
+                                <span>ЮKassa</span>
+                            </div>
+                            <span class="test-badge">checkout widget</span>
+                        </div>
+                        <div class="pay-line">
+                            <span>Магазин</span>
+                            <strong>DLP Courses</strong>
+                        </div>
+                        <div class="pay-line">
+                            <span>Назначение</span>
+                            <strong>{{ course.title }}</strong>
+                        </div>
+                        <div class="pay-line">
+                            <span>К оплате</span>
+                            <strong>{{ course.price|floatformat:0 }} ₽</strong>
+                        </div>
+                        <div class="mock-methods">
+                            <div class="mock-method">Банковская карта</div>
+                            <div class="mock-method">СБП</div>
+                            <div class="mock-method">ЮMoney</div>
+                        </div>
+                        <p class="muted" style="margin:0;">Сначала выберите запуск. Затем мы создадим платеж в ЮKassa и покажем официальный платежный модуль на этой странице.</p>
                     </div>
-                </div>
-                <div class="row">
-                    <div>
-                        <label>CVC</label>
-                        <input type="text" inputmode="numeric" placeholder="123">
-                    </div>
-                    <div>
-                        <label>Промокод</label>
-                        <input type="text" placeholder="OPTIONAL">
-                    </div>
-                </div>
-                <button class="primary-btn" type="submit" {% if not launches %}disabled{% endif %}>Купить курс за {{ course.price|floatformat:0 }} ₽</button>
-                <p class="muted" style="margin:0;">Оплата по безопасному соединению. Данные карты не сохраняются.</p>
+
+                    <button class="primary-btn" type="submit" {% if not launches %}disabled{% endif %}>Открыть модуль ЮKassa · {{ course.price|floatformat:0 }} ₽</button>
+                    <p class="muted" style="margin:0;">Если платеж будет отменен, доступ к курсу не откроется, и вы сможете повторить оплату.</p>
+                {% endif %}
             </form>
         </div>
     </div>
+    {% if payment and not is_yookassa_stub %}
+        <script src="https://yookassa.ru/checkout-widget/v1/checkout-widget.js"></script>
+        <script>
+            const errorBox = document.getElementById('payment-error');
+            const checkout = new YooMoneyCheckoutWidget({
+                confirmation_token: '{{ payment.confirmation_token|escapejs }}',
+                return_url: '{{ payment_return_url|escapejs }}',
+                error_callback(error) {
+                    if (!errorBox) return;
+                    errorBox.style.display = 'block';
+                    errorBox.textContent = error?.message || 'Не удалось загрузить модуль оплаты ЮKassa.';
+                }
+            });
+            checkout.render('payment-form');
+        </script>
+    {% endif %}
+    {% include "courses/theme_toggle.html" %}
 </body>
 </html>

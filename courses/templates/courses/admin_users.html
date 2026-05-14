@@ -17,7 +17,7 @@
         th,td{padding:10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle;}
         a{color:var(--text);text-decoration:none;}
         .pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.04);font-size:13px;color:var(--muted);}
-        select{padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#0e0e12;color:var(--text);}
+        input,select{padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#0e0e12;color:var(--text);}
         button{padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:linear-gradient(135deg,#fff,#bdbdc7);color:#070708;font-weight:700;cursor:pointer;}
         .muted{color:var(--muted);font-size:13px;}
     </style>
@@ -27,12 +27,35 @@
         <h1>Администрирование пользователей</h1>
         <div style="display:flex;gap:8px;align-items:center;">
             <a class="pill" href="{% url 'admin-courses' %}">К курсам</a>
+            <a class="pill" href="{% url 'admin-support' %}">Поддержка</a>
+            <a class="pill" href="{% url 'admin-learning-analytics' %}">Результаты</a>
             <a class="pill" href="{% url 'logout' %}">Выйти</a>
         </div>
     </div>
 
     <div class="card">
         <p class="muted" style="margin-top:0;">Роли: `student` — обычный пользователь, `admin` — staff-доступ к админке курсов, `reviewer` — проверка домашних заданий, `curator` — ведение учебных групп и прогресса студентов.</p>
+        <form method="get" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+            <input
+                type="text"
+                name="q"
+                value="{{ filters.q }}"
+                placeholder="Поиск по ID/логину/email/имени"
+                style="min-width:280px;flex:1;"
+            >
+            <select name="role">
+                <option value="all" {% if filters.role == 'all' %}selected{% endif %}>Все роли</option>
+                <option value="student" {% if filters.role == 'student' %}selected{% endif %}>student</option>
+                <option value="admin" {% if filters.role == 'admin' %}selected{% endif %}>admin</option>
+                <option value="reviewer" {% if filters.role == 'reviewer' %}selected{% endif %}>reviewer</option>
+                <option value="curator" {% if filters.role == 'curator' %}selected{% endif %}>curator</option>
+                <option value="superuser" {% if filters.role == 'superuser' %}selected{% endif %}>superuser</option>
+            </select>
+            <button type="submit">Применить</button>
+            {% if filters.q or filters.role != 'all' %}
+                <a class="pill" href="{% url 'admin-users' %}">Сбросить</a>
+            {% endif %}
+        </form>
         <table>
             <thead>
                 <tr>
@@ -62,6 +85,7 @@
                             <form method="post" style="display:flex;gap:8px;align-items:center;">
                                 {% csrf_token %}
                                 <input type="hidden" name="user_id" value="{{ item.user.id }}">
+                                <input type="hidden" name="return_qs" value="{{ return_qs }}">
                                 <select name="role">
                                     <option value="student" {% if item.role == 'student' %}selected{% endif %}>student</option>
                                     <option value="admin" {% if item.role == 'admin' %}selected{% endif %}>admin</option>
@@ -79,5 +103,6 @@
             </tbody>
         </table>
     </div>
+    {% include "courses/theme_toggle.html" %}
 </body>
 </html>

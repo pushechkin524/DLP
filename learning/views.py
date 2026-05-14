@@ -1,17 +1,47 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Q
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from datetime import datetime
 
-from courses.models import Enrollment, Lesson, LessonProgress
+from courses.models import CourseReviewerAssignment, Enrollment, Lesson, LessonProgress
 
 from .models import HomeworkChatMessage, HomeworkSubmission
 
 
 def _is_reviewer(user):
     return user.is_staff or user.groups.filter(name="reviewer").exists()
+
+
+def _reviewer_can_access_submission(user, submission):
+    if user.is_staff or user.is_superuser:
+        return True
+    return submission.reviewer_id == user.id
+
+
+def _select_reviewer_for_lesson(lesson):
+    active_statuses = [
+        HomeworkSubmission.STATUS_SUBMITTED,
+        HomeworkSubmission.STATUS_IN_REVIEW,
+    ]
+    assignments = (
+        CourseReviewerAssignment.objects.select_related("reviewer")
+        .filter(course=lesson.module.course, reviewer__is_active=True)
+        .annotate(
+            active_reviews=Count(
+                "reviewer__homework_reviews",
+                filter=Q(
+                    reviewer__homework_reviews__status__in=active_statuses,
+                    reviewer__homework_reviews__lesson__module__course=lesson.module.course,
+                ),
+            )
+        )
+        .order_by("active_reviews", "assigned_at", "reviewer__id")
+    )
+    assignment = assignments.first()
+    return assignment.reviewer if assignment else None
 
 
 def _status_progress(status):
@@ -71,14 +101,17 @@ def homework_workspace(request, pk):
             else:
                 submission.submission_url = url
                 submission.status = HomeworkSubmission.STATUS_SUBMITTED
+                submission.reviewer = _select_reviewer_for_lesson(lesson)
                 submission.submitted_at = timezone.now()
                 submission.review_started_at = None
                 submission.reviewed_at = None
                 submission.canceled_at = None
                 submission.reviewer_comment = ""
-                submission.reviewer = None
                 submission.save()
-                messages.success(request, "Работа отправлена на ревью.")
+                if submission.reviewer:
+                    messages.success(request, f"Работа отправлена ревьюеру {submission.reviewer.get_full_name() or submission.reviewer.username}.")
+                else:
+                    messages.warning(request, "Работа отправлена, но на курс пока не назначен ревьюер. Администратор увидит её в общей очереди.")
             return redirect("homework-workspace", pk=lesson.id)
 
         if action == "cancel":
@@ -126,8 +159,19 @@ def reviewer_queue(request):
         ])
         .order_by("submitted_at", "id")
     )
+    assigned_courses = None
+    if not request.user.is_staff:
+        queue = queue.filter(reviewer=request.user)
+        assigned_courses = CourseReviewerAssignment.objects.select_related("course").filter(reviewer=request.user)
 
-    return render(request, "learning/reviewer_queue.html", {"queue": queue})
+    return render(
+        request,
+        "learning/reviewer_queue.html",
+        {
+            "queue": queue,
+            "assigned_courses": assigned_courses,
+        },
+    )
 
 
 @login_required
@@ -139,12 +183,17 @@ def reviewer_submission_detail(request, submission_id):
         HomeworkSubmission.objects.select_related("lesson__module__course", "student", "reviewer"),
         pk=submission_id,
     )
+    if not _reviewer_can_access_submission(request.user, submission):
+        return HttpResponseForbidden("Submission is assigned to another reviewer")
 
     if submission.status == HomeworkSubmission.STATUS_SUBMITTED and not submission.review_started_at:
-        submission.reviewer = request.user
         submission.status = HomeworkSubmission.STATUS_IN_REVIEW
         submission.review_started_at = timezone.now()
-        submission.save(update_fields=["reviewer", "status", "review_started_at", "updated_at"])
+        update_fields = ["status", "review_started_at", "updated_at"]
+        if not submission.reviewer_id:
+            submission.reviewer = request.user
+            update_fields.append("reviewer")
+        submission.save(update_fields=update_fields)
 
     if request.method == "POST":
         action = request.POST.get("action")
@@ -152,7 +201,8 @@ def reviewer_submission_detail(request, submission_id):
         if action == "approve":
             submission.status = HomeworkSubmission.STATUS_APPROVED
             submission.reviewed_at = timezone.now()
-            submission.reviewer = request.user
+            if not submission.reviewer_id:
+                submission.reviewer = request.user
             submission.reviewer_comment = (request.POST.get("reviewer_comment") or "").strip()
             submission.save()
             LessonProgress.objects.get_or_create(user=submission.student, lesson=submission.lesson)
@@ -162,7 +212,8 @@ def reviewer_submission_detail(request, submission_id):
         if action == "request_changes":
             submission.status = HomeworkSubmission.STATUS_CHANGES
             submission.reviewed_at = timezone.now()
-            submission.reviewer = request.user
+            if not submission.reviewer_id:
+                submission.reviewer = request.user
             submission.reviewer_comment = (request.POST.get("reviewer_comment") or "").strip()
             submission.save()
             messages.info(request, "Отправлены правки студенту.")

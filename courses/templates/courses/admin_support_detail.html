@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Поддержка · {{ ticket.subject }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg:#0b0b0d; --card:#111115; --text:#f5f5f7; --muted:#9a9aa3; --border:#1f1f24; --accent:#8cf0ff; }
+        *{box-sizing:border-box;}
+        body{margin:0;font-family:'Manrope',system-ui;background:var(--bg);color:var(--text);min-height:100vh;padding:28px;}
+        a{color:var(--text);text-decoration:none;}
+        .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;}
+        .nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+        .pill{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.04);font-size:13px;color:var(--muted);}
+        .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 12px 36px rgba(0,0,0,0.35);}
+        .layout{display:grid;grid-template-columns:1fr 320px;gap:18px;align-items:start;}
+        .thread{display:flex;flex-direction:column;gap:12px;}
+        .bubble{max-width:76%;padding:13px 15px;border-radius:16px;border:1px solid var(--border);line-height:1.55;background:rgba(255,255,255,0.05);}
+        .bubble.user{align-self:flex-start;border-color:rgba(247,206,104,0.35);background:rgba(247,206,104,0.08);}
+        .bubble.staff{align-self:flex-end;border-color:rgba(140,240,255,0.35);background:rgba(140,240,255,0.08);}
+        .meta{color:var(--muted);font-size:13px;margin-top:5px;}
+        textarea{width:100%;min-height:150px;padding:13px 14px;border-radius:12px;border:1px solid var(--border);background:#0e0e12;color:var(--text);font:inherit;resize:vertical;margin-bottom:12px;}
+        button{padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:linear-gradient(135deg,#fff,#bdbdc7);color:#070708;font-weight:700;cursor:pointer;}
+        button.secondary{background:rgba(255,255,255,0.05);color:var(--text);}
+        @media (max-width: 880px) {
+            body{padding:18px;}
+            .layout{grid-template-columns:1fr;}
+            .bubble{max-width:100%;}
+        }
+    </style>
+</head>
+<body>
+    <div class="top">
+        <div>
+            <h1 style="margin:0 0 6px;">{{ ticket.subject }}</h1>
+            <div class="meta">Статус: {{ ticket.get_status_display }}</div>
+        </div>
+        <div class="nav">
+            <a class="pill" href="{% url 'admin-support' %}">Все обращения</a>
+            <a class="pill" href="{% url 'admin-learning-analytics' %}">Результаты</a>
+            <a class="pill" href="{% url 'admin-courses' %}">К курсам</a>
+        </div>
+    </div>
+
+    <div class="layout">
+        <main class="card">
+            <div class="thread">
+                {% for item in ticket_messages %}
+                    <div class="bubble {% if item.is_staff_reply %}staff{% else %}user{% endif %}">
+                        <strong>
+                            {% if item.is_staff_reply %}
+                                Поддержка
+                            {% else %}
+                                {% if ticket.user %}{{ ticket.user.get_full_name|default:ticket.user.username }}{% elif ticket.name %}{{ ticket.name }}{% else %}Гость{% endif %}
+                            {% endif %}
+                        </strong>
+                        <div>{{ item.text|linebreaksbr }}</div>
+                        <div class="meta">{{ item.created_at|date:"d.m.Y H:i" }}</div>
+                    </div>
+                {% empty %}
+                    <div class="meta">В обращении пока нет сообщений.</div>
+                {% endfor %}
+            </div>
+        </main>
+
+        <aside class="card">
+            <h2 style="margin:0 0 12px;">Ответить</h2>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="reply">
+                <textarea name="reply_text" placeholder="Введите ответ пользователю..." required></textarea>
+                <button type="submit" style="width:100%;">Отправить ответ</button>
+            </form>
+
+            <div style="height:1px;background:var(--border);margin:18px 0;"></div>
+            <div class="meta" style="margin-bottom:10px;">
+                Пользователь:
+                {% if ticket.user %}
+                    {{ ticket.user.get_full_name|default:ticket.user.username }}
+                {% elif ticket.name %}
+                    {{ ticket.name }}
+                {% else %}
+                    Гость
+                {% endif %}
+                {% if ticket.email %}<br>Email: {{ ticket.email }}{% endif %}
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                {% if ticket.status == "closed" %}
+                    <button class="secondary" type="submit" name="action" value="reopen" style="width:100%;">Открыть снова</button>
+                {% else %}
+                    <button class="secondary" type="submit" name="action" value="close" style="width:100%;">Закрыть обращение</button>
+                {% endif %}
+            </form>
+        </aside>
+    </div>
+    {% include "courses/theme_toggle.html" %}
+</body>
+</html>

@@ -27,7 +27,9 @@
     <div style="display:flex;justify-content:space-between;align-items:center;">
         <h1 style="margin:0;">Администрирование курсов</h1>
         <div style="display:flex;gap:8px;align-items:center;">
+            <a class="pill" href="{% url 'admin-support' %}">Поддержка</a>
             <a class="pill" href="{% url 'admin-stats' %}">Статистика</a>
+            <a class="pill" href="{% url 'admin-learning-analytics' %}">Анализ образовательных результатов</a>
             {% if request.user.is_superuser %}
                 <a class="pill" href="{% url 'admin-users' %}">Пользователи и роли</a>
             {% endif %}
@@ -69,5 +71,6 @@
             </form>
         </div>
     </div>
+    {% include "courses/theme_toggle.html" %}
 </body>
 </html>

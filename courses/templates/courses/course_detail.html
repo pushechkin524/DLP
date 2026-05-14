@@ -137,6 +137,8 @@
         }
         body.chat-open .overlay { opacity: 1; pointer-events: auto; }
         body.chat-open .chat-panel { transform: translateX(0); }
+        body.direct-chat-open .overlay { opacity: 1; pointer-events: auto; }
+        body.direct-chat-open .direct-chat-panel { transform: translateX(0); }
         .chat-head {
             padding: 14px;
             border-bottom: 1px solid var(--border);
@@ -152,6 +154,23 @@
             gap: 10px;
             align-content: start;
         }
+        .chat-compose {
+            border-top: 1px solid var(--border);
+            padding: 12px;
+            display: grid;
+            gap: 8px;
+        }
+        .chat-compose textarea {
+            width: 100%;
+            min-height: 86px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: #0e0e12;
+            color: var(--text);
+            padding: 10px 12px;
+            font: inherit;
+            resize: vertical;
+        }
         .chat-item {
             border: 1px solid var(--border);
             border-radius: 12px;
@@ -159,6 +178,25 @@
             background: rgba(255,255,255,0.03);
             display: grid;
             gap: 6px;
+        }
+        .chat-item.mine {
+            border-color: rgba(140,240,255,.35);
+            background: rgba(140,240,255,.07);
+        }
+        .direct-chat-panel {
+            position: fixed;
+            left: 320px;
+            top: 0;
+            width: min(38vw, 560px);
+            min-width: 340px;
+            height: 100vh;
+            border-right: 1px solid var(--border);
+            background: linear-gradient(180deg, rgba(255,255,255,0.04), transparent 30%), #0b0f19;
+            transform: translateX(calc(-100% - 320px));
+            transition: transform .2s ease;
+            z-index: 20;
+            display: grid;
+            grid-template-rows: auto 1fr auto;
         }
         a { color: inherit; }
     </style>
@@ -195,6 +233,14 @@
                 <span id="chat-badge" class="badge-count" {% if not chat_unread_count %}style="display:none;"{% endif %}>{{ chat_unread_count }}</span>
             </button>
         </div>
+        <div style="margin-top:10px;">
+            <button id="open-direct-chat" class="pill chat-btn" {% if not has_curator_chat %}disabled style="opacity:.45;cursor:not-allowed;"{% endif %}>
+                <i class="fa-regular fa-message"></i> Личный чат с куратором
+            </button>
+            {% if curator_name %}
+                <div style="color:var(--muted);font-size:13px;margin-top:6px;">Куратор: {{ curator_name }}</div>
+            {% endif %}
+        </div>
     </aside>
     <div id="chat-overlay" class="overlay"></div>
     <aside id="chat-panel" class="chat-panel">
@@ -205,6 +251,19 @@
         <div id="chat-list" class="chat-list">
             <div class="card" style="padding:12px;color:var(--muted);">Загружаю сообщения...</div>
         </div>
+    </aside>
+    <aside id="direct-chat-panel" class="direct-chat-panel">
+        <div class="chat-head">
+            <strong>Личный чат с куратором</strong>
+            <button id="close-direct-chat" class="pill" style="cursor:pointer;">Закрыть</button>
+        </div>
+        <div id="direct-chat-list" class="chat-list">
+            <div class="card" style="padding:12px;color:var(--muted);">Загружаю сообщения...</div>
+        </div>
+        <form id="direct-chat-form" class="chat-compose">
+            <textarea name="text" placeholder="Напишите сообщение куратору..." required></textarea>
+            <button class="pill" style="justify-content:center;cursor:pointer;border-color:#8cf0ff;color:#05060c;background:linear-gradient(135deg,#8cf0ff,#f7ce68);font-weight:800;" type="submit">Отправить</button>
+        </form>
     </aside>
     <main>
         <h1>Программа курса</h1>
@@ -221,7 +280,7 @@
                         <span class="pill" style="margin-left:auto;">Закрыто до старта</span>
                     </span>
                     {% else %}
-                    <a class="lesson-link" href="{% if lesson.lesson_type == 'homework' %}{% url 'homework-workspace' lesson.id %}{% else %}{% url 'lesson-detail' lesson.id %}{% endif %}">
+                    <a class="lesson-link" href="{% if lesson.lesson_type == 'homework' and not is_reviewer %}{% url 'homework-workspace' lesson.id %}{% else %}{% url 'lesson-detail' lesson.id %}{% endif %}">
                         <i class="fa-regular fa-file-lines"></i>
                         <span>{{ lesson.order }}. {{ lesson.title }}</span>
                         {% if lesson.homework_badge %}
@@ -248,6 +307,10 @@
         const overlay = document.getElementById('chat-overlay');
         const chatListEl = document.getElementById('chat-list');
         const chatBadgeEl = document.getElementById('chat-badge');
+        const openDirectChatBtn = document.getElementById('open-direct-chat');
+        const closeDirectChatBtn = document.getElementById('close-direct-chat');
+        const directChatListEl = document.getElementById('direct-chat-list');
+        const directChatForm = document.getElementById('direct-chat-form');
         const courseId = '{{ course.id }}';
 
         function getCSRFToken() {
@@ -283,9 +346,17 @@
             document.body.classList.remove('chat-open');
         }
 
+        function openDirectChat() {
+            document.body.classList.add('direct-chat-open');
+        }
+
+        function closeDirectChat() {
+            document.body.classList.remove('direct-chat-open');
+        }
+
         function chatItemTemplate(item) {
             return `
-                <article class="chat-item">
+                <article class="chat-item ${item.is_mine ? 'mine' : ''}">
                     <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
                         <strong>${escapeHtml(item.author)}</strong>
                         <small style="color:var(--muted);">${escapeHtml(item.created_at)}</small>
@@ -293,6 +364,40 @@
                     <div style="line-height:1.6;">${escapeHtml(item.text)}</div>
                 </article>
             `;
+        }
+
+        async function loadDirectChat() {
+            directChatListEl.innerHTML = '<div class="card" style="padding:12px;color:var(--muted);">Загружаю сообщения...</div>';
+            try {
+                const resp = await fetch(`/api/curator-direct-chat/?course_id=${encodeURIComponent(courseId)}`, {
+                    credentials: 'same-origin',
+                });
+                const data = await resp.json();
+                const items = data.results || [];
+                if (!items.length) {
+                    directChatListEl.innerHTML = '<div class="card" style="padding:12px;color:var(--muted);">Пока сообщений нет. Напишите куратору первый вопрос.</div>';
+                } else {
+                    directChatListEl.innerHTML = items.map(chatItemTemplate).join('');
+                }
+                directChatListEl.scrollTop = directChatListEl.scrollHeight;
+            } catch (_) {
+                directChatListEl.innerHTML = '<div class="card" style="padding:12px;color:var(--muted);">Не удалось загрузить личный чат.</div>';
+            }
+        }
+
+        async function sendDirectMessage(text) {
+            const form = new URLSearchParams();
+            form.set('course_id', courseId);
+            form.set('text', text);
+            await fetch('/api/curator-direct-chat/', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'X-CSRFToken': getCSRFToken(),
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: form.toString(),
+            });
         }
 
         async function markRead() {
@@ -336,10 +441,32 @@
             await loadChat();
         });
         closeChatBtn?.addEventListener('click', closeChat);
-        overlay?.addEventListener('click', closeChat);
+        openDirectChatBtn?.addEventListener('click', async () => {
+            if (openDirectChatBtn.disabled) return;
+            openDirectChat();
+            await loadDirectChat();
+        });
+        closeDirectChatBtn?.addEventListener('click', closeDirectChat);
+        directChatForm?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const textarea = directChatForm.querySelector('textarea[name="text"]');
+            const text = textarea.value.trim();
+            if (!text) return;
+            await sendDirectMessage(text);
+            textarea.value = '';
+            await loadDirectChat();
+        });
+        overlay?.addEventListener('click', () => {
+            closeChat();
+            closeDirectChat();
+        });
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeChat();
+            if (e.key === 'Escape') {
+                closeChat();
+                closeDirectChat();
+            }
         });
     </script>
+    {% include "courses/theme_toggle.html" %}
 </body>
 </html>

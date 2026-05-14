@@ -31,6 +31,7 @@
         .inline-grid input, .inline-grid select, .inline-grid textarea{margin-bottom:0;}
         .launch-item{border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:10px;background:rgba(255,255,255,.02);}
         .launch-row{display:grid;grid-template-columns:1.2fr 1fr auto auto;gap:8px;align-items:end;}
+        .reviewer-row{display:flex;justify-content:space-between;gap:8px;align-items:center;border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:8px;background:rgba(255,255,255,.02);}
     </style>
 </head>
 <body>
@@ -39,6 +40,13 @@
         <a href="{% url 'admin-course-sale-page-edit' course.slug %}" class="pill" style="display:inline-flex;">Sale page</a>
         <a href="{% url 'logout' %}" class="pill" style="display:inline-flex;">Выйти</a>
     </div>
+    {% if messages %}
+        <div style="display:grid;gap:8px;margin-bottom:12px;">
+            {% for message in messages %}
+                <div class="pill">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
     <h1>{{ course.title }}</h1>
     <div class="layout">
         <div class="card">
@@ -67,6 +75,17 @@
                                 <input type="date" name="starts_at" value="{{ launch.starts_at|date:'Y-m-d' }}" required>
                             </div>
                             <div>
+                                <label>Куратор запуска</label>
+                                <select name="curator">
+                                    <option value="">Не выбран</option>
+                                    {% for curator in curator_candidates %}
+                                        <option value="{{ curator.id }}" {% if launch.curator_id == curator.id %}selected{% endif %}>
+                                            {{ curator.get_full_name|default:curator.username }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
                                 <label>Активен</label>
                                 <select name="is_active">
                                     <option value="True" {% if launch.is_active %}selected{% endif %}>Да</option>
@@ -93,11 +112,51 @@
                     <label>Новый запуск</label>
                     <input type="text" name="title" placeholder="Например, Утренний поток">
                     <input type="date" name="starts_at" required>
+                    <select name="curator">
+                        <option value="">Куратор не выбран</option>
+                        {% for curator in curator_candidates %}
+                            <option value="{{ curator.id }}">{{ curator.get_full_name|default:curator.username }}</option>
+                        {% endfor %}
+                    </select>
                     <select name="is_active">
                         <option value="True" selected>Активен</option>
                         <option value="False">Скрыт</option>
                     </select>
                     <button type="submit">Добавить запуск</button>
+                </form>
+            </div>
+
+            <div style="margin-top:18px;border-top:1px solid var(--border);padding-top:16px;">
+                <h3 style="margin:0 0 10px;">Ревьюеры курса</h3>
+                <p class="muted" style="margin:0 0 12px;">Эти ревьюеры получают домашние задания по курсу. Новые сдачи уходят тому, у кого меньше активных проверок.</p>
+
+                {% for assignment in reviewer_assignments %}
+                    <div class="reviewer-row">
+                        <div>
+                            <strong>{{ assignment.reviewer.get_full_name|default:assignment.reviewer.username }}</strong>
+                            <div class="muted">{{ assignment.reviewer.email|default:assignment.reviewer.username }}</div>
+                        </div>
+                        <form method="post" action="{% url 'admin-course-reviewer-remove' assignment.id %}">
+                            {% csrf_token %}
+                            <button type="submit" style="background:rgba(255,120,120,.14);color:#ffb3b3;border-color:rgba(255,120,120,.35);">Снять</button>
+                        </form>
+                    </div>
+                {% empty %}
+                    <div class="muted" style="margin-bottom:10px;">Пока ревьюеры не назначены.</div>
+                {% endfor %}
+
+                <form method="post" action="{% url 'admin-course-reviewer-add' course.slug %}">
+                    {% csrf_token %}
+                    <label>Назначить ревьюера</label>
+                    <select name="reviewer_id" required>
+                        <option value="" selected disabled>Выберите ревьюера</option>
+                        {% for reviewer in reviewer_candidates %}
+                            <option value="{{ reviewer.id }}">{{ reviewer.get_full_name|default:reviewer.username }} · {{ reviewer.email|default:reviewer.username }}</option>
+                        {% empty %}
+                            <option value="" disabled>Нет свободных ревьюеров с ролью reviewer</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" {% if not reviewer_candidates %}disabled{% endif %}>Назначить</button>
                 </form>
             </div>
         </div>
@@ -178,5 +237,6 @@
             </div>
         </div>
     </div>
+    {% include "courses/theme_toggle.html" %}
 </body>
 </html>
